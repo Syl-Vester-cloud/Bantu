@@ -1,0 +1,770 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+enum AuthTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum BusinessStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum ListingStatus {
+  ACTIVE
+  PAUSED
+  UNAVAILABLE
+  REMOVED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum SellerOrderStatus {
+  PENDING
+  ACCEPTED
+  PROCESSING
+  READY_FOR_COLLECTION
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum FulfilmentMethod {
+  STORE_PICKUP
+  COURIER_DELIVERY
+  PICKUP_POINT
+  SELLER_DELIVERY
+}
+
+enum ShipmentStatus {
+  PENDING
+  PREPARING
+  READY_FOR_COLLECTION
+  COLLECTED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  REJECTED
+}
+
+enum StockReservationStatus {
+  ACTIVE
+  CONSUMED
+  RELEASED
+  EXPIRED
+}
+
+enum ConversationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  BLOCKED
+}
+
+enum PostStatus {
+  PUBLISHED
+  HIDDEN
+  DELETED
+}
+
+enum LedgerEntryType {
+  PLATFORM_COMMISSION
+  ORIGINAL_SELLER_EARNING
+  RESELLER_EARNING
+  SHIPPING_EARNING
+  TAX_COLLECTED
+  REFUND_REVERSAL
+  PAYOUT
+  ADJUSTMENT
+}
+
+enum LedgerStatus {
+  PENDING
+  AVAILABLE
+  PAID
+  REVERSED
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
+// ─────────────────────────────────────────────
+// USERS AND AUTHENTICATION
+// ─────────────────────────────────────────────
+
+model User {
+  id               String     @id @default(cuid())
+  email            String     @unique @db.VarChar(254)
+  username         String     @unique @db.VarChar(30)
+  displayName      String     @db.VarChar(80)
+  passwordHash     String
+  authTokens AuthToken[]
+  status UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt  DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  sessions             Session[]
+  businesses           Business[]
+  posts                Post[]
+  comments             Comment[]
+  reactions            Reaction[]
+  sentConnections      Connection[] @relation("ConnectionRequester")
+  connectionsAsA       Connection[] @relation("ConnectionUserA")
+  connectionsAsB       Connection[] @relation("ConnectionUserB")
+  sentMessages         Message[]
+  memberships          ConversationMember[]
+  initiatedConversations Conversation[] @relation("ConversationInitiator")
+  buyerOrders          Order[] @relation("BuyerOrders")
+  sellerOrders         SellerOrder[] @relation("SellerOrders")
+  resellerListings     ResellerListing[]
+  ledgerEntries        LedgerEntry[]
+  notifications        Notification[]
+
+  @@index([status, createdAt])
+}
+model AuthToken {
+  id        String           @id @default(cuid())
+  userId    String
+  tokenHash String           @unique
+  purpose   AuthTokenPurpose
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, expiresAt])
+  @@index([expiresAt])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+// ─────────────────────────────────────────────
+// BUSINESSES AND LOCATIONS
+// ─────────────────────────────────────────────
+
+model Business {
+  id          String         @id @default(cuid())
+  ownerId     String
+  name        String         @db.VarChar(120)
+  slug        String         @unique @db.VarChar(140)
+  description String?        @db.Text
+  logoUrl     String?
+  coverUrl    String?
+  status      BusinessStatus @default(DRAFT)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  owner             User           @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  locations         BusinessLocation[]
+  products          Product[]
+  sellerOrders      SellerOrder[]
+  originalOrderItems OrderItem[] @relation("OriginalBusinessOrderItems")
+
+  @@index([ownerId, status])
+}
+
+model BusinessLocation {
+  id            String   @id @default(cuid())
+  businessId    String
+  label         String   @db.VarChar(80)
+  addressLine   String?
+  city          String?
+  region        String?
+  countryCode   String   @db.Char(2)
+  latitude      Decimal? @db.Decimal(10, 7)
+  longitude     Decimal? @db.Decimal(10, 7)
+  phone         String?
+  pickupEnabled Boolean  @default(false)
+  openingHours  Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  shipments Shipment[]
+
+  @@index([businessId])
+}
+
+// ─────────────────────────────────────────────
+// PRODUCTS AND RESELLER LISTINGS
+// ─────────────────────────────────────────────
+
+model Product {
+  id               String        @id @default(cuid())
+  businessId       String
+  title            String        @db.VarChar(180)
+  slug             String        @db.VarChar(200)
+  description      String?       @db.Text
+  sku              String?       @db.VarChar(100)
+  currency         String        @db.Char(3)
+  basePrice        Decimal       @db.Decimal(14, 2)
+  stockQuantity    Int           @default(0)
+  reservedQuantity Int           @default(0)
+  status           ProductStatus @default(DRAFT)
+  allowReselling   Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  business         Business           @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  images           ProductImage[]
+  resellerListings ResellerListing[]
+  orderItems       OrderItem[]
+  reservations     StockReservation[]
+
+  @@unique([businessId, slug])
+  @@unique([businessId, sku])
+  @@index([status, createdAt])
+  @@index([businessId, status])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  altText   String?
+  position  Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+}
+
+model ResellerListing {
+  id          String        @id @default(cuid())
+  productId   String
+  resellerId  String
+  retailPrice Decimal       @db.Decimal(14, 2)
+  currency    String        @db.Char(3)
+  status      ListingStatus @default(ACTIVE)
+  publicSlug  String        @unique
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  reseller   User        @relation(fields: [resellerId], references: [id], onDelete: Restrict)
+  orderItems OrderItem[]
+
+  @@unique([productId, resellerId])
+  @@index([resellerId, status])
+}
+
+// ─────────────────────────────────────────────
+// CUSTOMER ORDERS AND SELLER SUBORDERS
+// ─────────────────────────────────────────────
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  buyerId         String
+  status          OrderStatus @default(PENDING_PAYMENT)
+
+  // One currency for the entire customer checkout.
+  currency        String      @db.Char(3)
+
+  productSubtotal Decimal     @db.Decimal(14, 2)
+  shippingTotal   Decimal     @default(0) @db.Decimal(14, 2)
+  taxTotal        Decimal     @default(0) @db.Decimal(14, 2)
+  discountTotal   Decimal     @default(0) @db.Decimal(14, 2)
+  grandTotal      Decimal     @db.Decimal(14, 2)
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  buyer         User          @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Restrict)
+  items         OrderItem[]
+  sellerOrders  SellerOrder[]
+  payments      Payment[]
+  refunds       Refund[]
+  ledgerEntries LedgerEntry[]
+
+  @@index([buyerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model SellerOrder {
+  id          String           @id @default(cuid())
+  orderId     String
+  businessId  String
+  sellerId    String
+  status      SellerOrderStatus @default(PENDING)
+
+  // Each seller chooses their own fulfilment method.
+  fulfilment  FulfilmentMethod?
+
+  currency       String  @db.Char(3)
+  productSubtotal Decimal @db.Decimal(14, 2)
+  shippingTotal   Decimal @default(0) @db.Decimal(14, 2)
+  taxTotal        Decimal @default(0) @db.Decimal(14, 2)
+  discountTotal   Decimal @default(0) @db.Decimal(14, 2)
+  total           Decimal @db.Decimal(14, 2)
+
+  acceptedAt DateTime?
+  completedAt DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  order         Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  business      Business     @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  seller        User         @relation("SellerOrders", fields: [sellerId], references: [id], onDelete: Restrict)
+  items         OrderItem[]
+  shipments     Shipment[]
+  refunds       Refund[]
+  ledgerEntries LedgerEntry[]
+
+  @@unique([orderId, businessId])
+  @@index([sellerId, status, createdAt])
+  @@index([businessId, status, createdAt])
+  @@index([orderId])
+}
+
+model OrderItem {
+  id                String @id @default(cuid())
+  orderId           String
+  sellerOrderId     String
+  productId         String
+  resellerListingId String?
+  originalBusinessId String
+
+  quantity Int
+
+  // Historical product information.
+  productTitleSnapshot String  @db.VarChar(180)
+  baseUnitPriceSnapshot Decimal @db.Decimal(14, 2)
+  baseCurrencySnapshot  String  @db.Char(3)
+
+  // The price source used for this purchase.
+  customerUnitPriceSnapshot Decimal @db.Decimal(14, 2)
+  customerPriceCurrencySnapshot String @db.Char(3)
+
+  // Conversion snapshots into the order's checkout currency.
+  baseExchangeRateToOrder     Decimal @db.Decimal(20, 10)
+  customerExchangeRateToOrder Decimal @db.Decimal(20, 10)
+
+  // All amounts below are in Order.currency.
+  customerUnitPrice Decimal @db.Decimal(14, 2)
+  customerLineTotal Decimal @db.Decimal(14, 2)
+  discountAmount    Decimal @default(0) @db.Decimal(14, 2)
+  taxAmount         Decimal @default(0) @db.Decimal(14, 2)
+
+  // Commission is calculated from the actual product amount paid.
+  commissionRate   Decimal @db.Decimal(5, 2)
+  commissionAmount Decimal @db.Decimal(14, 2)
+
+  // Final allocation snapshots.
+  originalSellerAmount Decimal @db.Decimal(14, 2)
+  resellerAmount       Decimal @default(0) @db.Decimal(14, 2)
+
+  currency   String   @db.Char(3)
+  createdAt  DateTime @default(now())
+
+  order            Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  sellerOrder      SellerOrder     @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  product          Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  resellerListing  ResellerListing? @relation(fields: [resellerListingId], references: [id], onDelete: Restrict)
+  originalBusiness Business        @relation("OriginalBusinessOrderItems", fields: [originalBusinessId], references: [id], onDelete: Restrict)
+  reservations     StockReservation[]
+  refundItems      RefundItem[]
+
+  @@index([orderId])
+  @@index([sellerOrderId])
+  @@index([productId])
+  @@index([originalBusinessId])
+}
+
+// ─────────────────────────────────────────────
+// STOCK RESERVATIONS
+// ─────────────────────────────────────────────
+
+model StockReservation {
+  id          String                 @id @default(cuid())
+  productId   String
+  orderItemId String
+  quantity    Int
+  status      StockReservationStatus @default(ACTIVE)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  releasedAt  DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([productId, status, expiresAt])
+  @@index([orderItemId])
+}
+
+// ─────────────────────────────────────────────
+// PAYMENTS AND PAYMENT WEBHOOKS
+// ─────────────────────────────────────────────
+
+// Each Payment record represents one payment attempt.
+// An order can have multiple attempts, but only one successful
+// collection should be accepted by the payment service.
+model Payment {
+  id             String        @id @default(cuid())
+  orderId        String
+  provider       String        @db.VarChar(40)
+  providerRef    String?       @unique
+  status         PaymentStatus @default(CREATED)
+  amount         Decimal       @db.Decimal(14, 2)
+  currency       String        @db.Char(3)
+  idempotencyKey String        @unique
+  providerPayload Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  order         Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds       Refund[]
+  webhookEvents PaymentWebhookEvent[]
+
+  @@index([orderId, status])
+}
+
+model PaymentWebhookEvent {
+  id              String        @id @default(cuid())
+  paymentId       String?
+  provider        String        @db.VarChar(40)
+  providerEventId String        @db.VarChar(180)
+  eventType       String        @db.VarChar(100)
+  status          WebhookStatus @default(RECEIVED)
+  payload         Json
+  receivedAt      DateTime      @default(now())
+  processedAt     DateTime?
+  errorMessage    String?       @db.Text
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, providerEventId])
+  @@index([status, receivedAt])
+  @@index([paymentId])
+}
+
+// ─────────────────────────────────────────────
+// REFUNDS
+// ─────────────────────────────────────────────
+
+model Refund {
+  id                String       @id @default(cuid())
+  orderId           String
+  sellerOrderId     String?
+  paymentId         String?
+  status            RefundStatus @default(REQUESTED)
+  amount            Decimal      @db.Decimal(14, 2)
+  currency          String       @db.Char(3)
+  reason            String?      @db.Text
+  providerRefundRef String?      @unique
+  requestedAt       DateTime     @default(now())
+  processedAt       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  sellerOrder SellerOrder? @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  payment     Payment?     @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  items       RefundItem[]
+
+  @@index([orderId, status])
+  @@index([sellerOrderId])
+  @@index([paymentId])
+}
+
+model RefundItem {
+  id          String  @id @default(cuid())
+  refundId    String
+  orderItemId String
+  quantity    Int
+  amount      Decimal @db.Decimal(14, 2)
+  createdAt   DateTime @default(now())
+
+  refund    Refund    @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([refundId])
+  @@index([orderItemId])
+}
+
+// ─────────────────────────────────────────────
+// SHIPPING AND FULFILMENT
+// ─────────────────────────────────────────────
+
+model Shipment {
+  id               String          @id @default(cuid())
+  sellerOrderId    String
+  fulfilment       FulfilmentMethod
+  status           ShipmentStatus  @default(PENDING)
+  carrierCode      String?
+  trackingNumber   String?
+  pickupLocationId String?
+  shippingAmount   Decimal         @default(0) @db.Decimal(14, 2)
+  currency         String          @db.Char(3)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  sellerOrder    SellerOrder     @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  pickupLocation BusinessLocation? @relation(fields: [pickupLocationId], references: [id], onDelete: SetNull)
+  events         ShipmentEvent[]
+
+  @@index([sellerOrderId, status])
+  @@index([trackingNumber])
+}
+
+model ShipmentEvent {
+  id          String         @id @default(cuid())
+  shipmentId  String
+  status      ShipmentStatus
+  description String?
+  occurredAt  DateTime       @default(now())
+  metadata    Json?
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, occurredAt])
+}
+
+// ─────────────────────────────────────────────
+// SOCIAL POSTS
+// ─────────────────────────────────────────────
+
+model Post {
+  id        String     @id @default(cuid())
+  authorId  String
+  body      String?    @db.Text
+  status    PostStatus @default(PUBLISHED)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  media     PostMedia[]
+  comments  Comment[]
+  reactions Reaction[]
+
+  @@index([status, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model PostMedia {
+  id        String @id @default(cuid())
+  postId    String
+  mediaType String @db.VarChar(20)
+  url       String
+  position  Int    @default(0)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, position])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([postId, createdAt])
+}
+
+model Reaction {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  kind      String   @default("LIKE") @db.VarChar(20)
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId, kind])
+}
+
+// ─────────────────────────────────────────────
+// CONNECTIONS
+// ─────────────────────────────────────────────
+
+// userAId and userBId must be stored in a consistent
+// sorted order by the application. This prevents reverse duplicates.
+model Connection {
+  id            String   @id @default(cuid())
+  userAId       String
+  userBId       String
+  requestedById String
+  acceptedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  userA       User @relation("ConnectionUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB       User @relation("ConnectionUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  requestedBy User @relation("ConnectionRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userAId, acceptedAt])
+  @@index([userBId, acceptedAt])
+}
+
+// ─────────────────────────────────────────────
+// PRIVATE MESSAGING
+// ─────────────────────────────────────────────
+
+model Conversation {
+  id            String             @id @default(cuid())
+  initiatedById String
+  status        ConversationStatus @default(PENDING)
+  createdAt     DateTime           @default(now())
+  acceptedAt    DateTime?
+  declinedAt    DateTime?
+  lastMessageAt DateTime?
+
+  initiatedBy User                 @relation("ConversationInitiator", fields: [initiatedById], references: [id], onDelete: Restrict)
+  members     ConversationMember[]
+  messages    Message[]
+
+  @@index([status, lastMessageAt])
+}
+
+model ConversationMember {
+  conversationId String
+  userId         String
+  acceptedAt     DateTime?
+  declinedAt     DateTime?
+  blockedAt      DateTime?
+  joinedAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId, acceptedAt])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String   @db.Text
+  readAt         DateTime?
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, readAt])
+}
+
+// ─────────────────────────────────────────────
+// FINANCIAL LEDGER
+// ─────────────────────────────────────────────
+
+model LedgerEntry {
+  id             String          @id @default(cuid())
+  orderId        String
+  sellerOrderId  String?
+  beneficiaryId  String?
+  type           LedgerEntryType
+  status         LedgerStatus    @default(PENDING)
+  amount         Decimal         @db.Decimal(14, 2)
+  currency       String          @db.Char(3)
+  description    String?
+  createdAt      DateTime        @default(now())
+
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  sellerOrder SellerOrder? @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  beneficiary User?        @relation(fields: [beneficiaryId], references: [id], onDelete: Restrict)
+
+  @@index([beneficiaryId, status, createdAt])
+  @@index([orderId, type])
+  @@index([sellerOrderId, type])
+}
+
+// ─────────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   @db.VarChar(50)
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}

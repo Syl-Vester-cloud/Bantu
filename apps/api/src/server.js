@@ -1,0 +1,72 @@
+
+import { app } from './app.js';
+import { env } from './config/env.js';
+import { prisma } from './config/database.js';
+
+let server;
+let shuttingDown = false;
+
+async function startServer() {
+  // Verify database connectivity before starting the API.
+  await prisma.$connect();
+
+  server = app.listen(env.API_PORT, () => {
+    console.log(
+      `Bebantu API listening on http://localhost:${env.API_PORT}`
+    );
+  });
+
+  server.on('error', (error) => {
+    console.error('API server error:', error);
+    process.exitCode = 1;
+  });
+}
+
+async function shutdown(signal) {
+  if (shuttingDown) return;
+
+  shuttingDown = true;
+
+  console.log(`${signal} received. Shutting down Bebantu API...`);
+
+  const forceTimer = setTimeout(() => {
+    console.error('Graceful shutdown timed out.');
+    server?.closeAllConnections();
+    process.exit(1);
+  }, 10_000);
+
+  forceTimer.unref();
+
+  try {
+    if (server) {
+      await new Promise((resolve, reject) => {
+        server.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+      });
+    }
+
+    await prisma.$disconnect();
+
+    clearTimeout(forceTimer);
+
+    console.log('Bebantu API shut down successfully.');
+    process.exitCode = 0;
+  } catch (error) {
+    clearTimeout(forceTimer);
+
+    console.error('Shutdown error:', error);
+    process.exitCode = 1;
+  }
+}
+
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));
+
+startServer().catch(async (error) => {
+  console.error('Failed to start Bebantu API:', error);
+
+  await prisma.$disconnect().catch(() => {});
+  process.exitCode = 1;
+});

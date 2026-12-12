@@ -1,0 +1,188 @@
+AuthExperience/* Bebantu 2.0 authentication screens — complements the existing home styles */
+.bb-auth-page {
+  min-height: 100vh;
+  padding: 34px 18px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(232, 121, 69, .10), transparent 30%),
+    var(--bb-warm);
+}
+.bb-auth-card {
+  width: min(100%, 460px);
+  box-sizing: border-box;
+  padding: 36px;
+  border: 1px solid var(--bb-border);
+  border-radius: 22px;
+  background: var(--bb-white);
+  box-shadow: 0 18px 60px rgba(23, 36, 58, .08);
+}
+.bb-auth-brand { margin-bottom: 34px; }
+.bb-auth-card > .bb-eyebrow {
+  margin: 0 0 9px;
+  color: var(--bb-coral);
+}
+.bb-auth-card h1 {
+  margin: 0;
+  color: var(--bb-navy);
+  font-size: clamp(27px, 5vw, 34px);
+  letter-spacing: -1.1px;
+}
+.bb-auth-intro {
+  margin: 10px 0 25px;
+  color: var(--bb-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.bb-auth-form, .bb-auth-verify { display: grid; gap: 10px; }
+.bb-auth-form label, .bb-auth-verify label {
+  margin-top: 7px;
+  color: var(--bb-navy);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bb-auth-form input, .bb-auth-verify input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid #dcdedc;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--bb-charcoal);
+  font: inherit;
+  outline: none;
+}
+.bb-auth-form input:focus, .bb-auth-verify input:focus {
+  border-color: var(--bb-coral);
+  box-shadow: 0 0 0 3px rgba(232, 121, 69, .12);
+}
+.bb-auth-form small {
+  margin-top: -5px;
+  color: var(--bb-muted);
+  font-size: 11px;
+}
+.bb-auth-button {
+  min-height: 49px;
+  margin-top: 12px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bb-navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.bb-auth-button:hover { background: #243956; }
+.bb-auth-button:disabled { opacity: .65; cursor: wait; }
+.bb-auth-button-secondary {
+  background: #f1f0ed;
+  color: var(--bb-navy);
+}
+.bb-auth-alert {
+  margin: 0 0 17px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.bb-auth-error { background: #fff0ed; color: #9a382b; border: 1px solid #f4d0c9; }
+.bb-auth-success { background: #eef7f0; color: #28623c; border: 1px solid #d4e9d9; }
+.bb-auth-links {
+  margin-top: 20px;
+  text-align: center;
+  color: var(--bb-muted);
+  font-size: 13px;
+}
+.bb-auth-links p { margin: 13px 0 0; }
+.bb-auth-links button {
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--bb-coral);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.bb-auth-footer {
+  margin: 29px 0 0;
+  color: #9aa0a2;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.bb-app-loading {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--bb-muted);
+}
+.bb-loading-mark {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--bb-navy);
+  color: white;
+  font-size: 27px;
+  font-weight: 850;
+}
+.bb-auth-header-actions, .bb-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bb-auth-header-actions button {
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bb-navy);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bb-auth-header-actions .bb-header-join {
+  background: var(--bb-navy);
+  color: white;
+}
+.bb-account-name {
+  color: var(--bb-navy);
+  font-size: 13px;
+  font-weight: 700;
+}
+.bb-visitor-prompt strong { color: var(--bb-navy); }
+.bb-visitor-prompt p {
+  margin: 7px 0 14px;
+  color: var(--bb-muted);
+  line-height: 1.55;
+}
+.bb-visitor-prompt button, .bb-discover-join {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bb-navy);
+  color: white;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.bb-discover-join { margin-top: 8px; }
+@media (max-width: 700px) {
+  .bb-auth-page { padding: 18px 13px; align-items: start; }
+  .bb-auth-card {
+    margin: 12px 0;
+    padding: 25px 21px;
+    border-radius: 18px;
+  }
+  .bb-auth-brand { margin-bottom: 28px; }
+  .bb-auth-header-actions { gap: 2px; }
+  .bb-auth-header-actions button { padding: 9px 8px; font-size: 11px; }
+  .bb-account-name { display: none; }
+}

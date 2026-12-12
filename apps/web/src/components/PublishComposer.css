@@ -1,0 +1,477 @@
+.bb-composer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  overflow-y: auto;
+  background: rgb(13 20 31 / 66%);
+  backdrop-filter: blur(7px);
+}
+
+.bb-composer {
+  width: min(620px, 100%);
+  max-height: min(900px, calc(100dvh - 44px));
+  overflow-y: auto;
+  padding: 26px;
+  border: 1px solid #eeece7;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 80px rgb(13 20 31 / 28%);
+}
+
+.bb-composer-header,
+.bb-composer-photo-row,
+.bb-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.bb-composer-header { margin-bottom: 20px; }
+.bb-composer-eyebrow { color: #e87945; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+.bb-composer-header h2 { margin: 5px 0 0; color: #17243a; font-size: 25px; letter-spacing: -.7px; }
+.bb-composer-close { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f1f0ed; color: #17243a; font-size: 26px; cursor: pointer; }
+.bb-composer-close:disabled { opacity: .45; cursor: not-allowed; }
+
+.bb-composer-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; padding: 5px; border-radius: 13px; background: #f5f4f1; }
+.bb-composer-tabs button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: #6f7780; font: inherit; font-weight: 700; cursor: pointer; }
+.bb-composer-tabs button.active { background: #fff; color: #17243a; box-shadow: 0 2px 8px rgb(23 36 58 / 8%); }
+.bb-composer-tabs button span { margin-right: 7px; color: #e87945; }
+.bb-composer-tabs button small { margin-left: 5px; color: #8b9298; font-size: 10px; font-weight: 600; }
+
+.bb-composer-label,
+.bb-composer-audience label { display: block; margin-bottom: 8px; color: #263238; font-size: 13px; font-weight: 750; }
+.bb-composer textarea { box-sizing: border-box; width: 100%; min-height: 125px; resize: vertical; padding: 14px; border: 1px solid #e5e3de; border-radius: 13px; outline: none; color: #263238; font: inherit; line-height: 1.55; }
+.bb-composer textarea:focus,
+.bb-composer select:focus { border-color: #e87945; box-shadow: 0 0 0 3px rgb(232 121 69 / 12%); }
+.bb-composer-count { margin-top: 5px; color: #969ca1; text-align: right; font-size: 11px; }
+
+.bb-composer-photo-row { margin-top: 20px; }
+.bb-composer-photo-row strong,
+.bb-composer-photo-row span { display: block; }
+.bb-composer-photo-row strong { color: #263238; font-size: 13px; }
+.bb-composer-photo-row span { margin-top: 4px; color: #858c92; font-size: 11px; }
+.bb-composer-add-photo { flex: 0 0 auto; padding: 10px 13px; border: 1px solid #e9e7e2; border-radius: 10px; background: #fff; color: #17243a; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
+.bb-composer-add-photo:disabled { opacity: .45; cursor: not-allowed; }
+
+.bb-composer-previews { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.bb-composer-preview { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: #f1f0ed; }
+.bb-composer-preview img { width: 100%; height: 100%; object-fit: cover; }
+.bb-composer-preview button { position: absolute; top: 5px; right: 5px; width: 25px; height: 25px; border: 0; border-radius: 50%; background: rgb(23 36 58 / 85%); color: white; font-size: 18px; cursor: pointer; }
+.bb-composer-preview span { position: absolute; bottom: 0; left: 0; right: 0; padding: 4px; background: rgb(23 36 58 / 78%); color: white; text-align: center; font-size: 9px; }
+
+.bb-composer-audience { margin-top: 22px; }
+.bb-composer select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #e5e3de; border-radius: 10px; background: white; color: #263238; font: inherit; font-size: 13px; }
+.bb-composer-privacy-note { margin: 9px 0 0; color: #858c92; font-size: 11px; line-height: 1.5; }
+.bb-composer-error { margin: 14px 0 0; padding: 10px 12px; border-radius: 9px; background: #fff0ed; color: #a53d2b; font-size: 12px; }
+.bb-composer-progress { margin: 12px 0 0; color: #6f7780; font-size: 12px; }
+.bb-composer-footer { justify-content: flex-end; margin-top: 22px; padding-top: 17px; border-top: 1px solid #eeece7; }
+.bb-composer-cancel,
+.bb-composer-publish { min-height: 43px; padding: 0 18px; border-radius: 11px; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.bb-composer-cancel { border: 1px solid #e9e7e2; background: white; color: #59636b; }
+.bb-composer-publish { border: 0; background: #17243a; color: white; }
+.bb-composer-publish:disabled { opacity: .45; cursor: not-allowed; }
+
+@media (max-width: 560px) {
+  .bb-composer-backdrop { align-items: end; padding: 0; }
+   .bb-composer {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 94dvh;
+  padding: 21px 24px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 21px 21px 0 0;
+}
+  .bb-composer-header h2 { font-size: 22px; }
+  .bb-composer-previews { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bb-composer-photo-row { align-items: flex-start; }
+  .bb-composer-photo-row span { max-width: 210px; line-height: 1.4; }
+}
+/* Product attachment section */
+.bb-composer-product-section {
+  margin-top: 22px;
+  padding: 15px;
+  border: 1px solid #e9e7e2;
+  border-radius: 14px;
+  background: #faf9f7;
+}
+
+.bb-composer-product-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bb-composer-product-heading strong,
+.bb-composer-product-heading span {
+  display: block;
+}
+
+.bb-composer-product-heading strong {
+  color: #263238;
+  font-size: 13px;
+}
+
+.bb-composer-product-heading span {
+  margin-top: 4px;
+  color: #858c92;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.bb-composer-add-product {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e9e7e2;
+  border-radius: 9px;
+  background: #fff;
+  color: #17243a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.bb-composer-add-product:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* Product picker */
+.bb-composer-product-picker {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid #e9e7e2;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.bb-composer-product-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 5px;
+  background: #f1f0ed;
+}
+
+.bb-composer-product-tabs button {
+  min-height: 39px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #737b82;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.bb-composer-product-tabs button.active {
+  background: #fff;
+  color: #17243a;
+  box-shadow: 0 2px 6px rgb(23 36 58 / 7%);
+}
+
+.bb-composer-product-list {
+  max-height: 310px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.bb-composer-product-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 11px;
+  padding: 11px;
+  border: 0;
+  border-bottom: 1px solid #f0efec;
+  background: #fff;
+  color: #263238;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bb-composer-product-option:last-child {
+  border-bottom: 0;
+}
+
+.bb-composer-product-option:not(:disabled):active {
+  background: #faf9f7;
+}
+
+.bb-composer-product-option:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+.bb-composer-product-option > img,
+.bb-composer-product-option > .bb-composer-product-placeholder {
+  flex: 0 0 55px;
+  width: 55px;
+  height: 55px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.bb-composer-product-placeholder {
+  display: grid;
+  place-items: center;
+  background: #f1f0ed;
+  color: #92999e;
+  font-size: 23px;
+}
+
+.bb-composer-product-option-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.bb-composer-product-option-info strong {
+  overflow: hidden;
+  color: #17243a;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-composer-product-option-info small {
+  overflow: hidden;
+  color: #858c92;
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.bb-composer-product-option-action {
+  flex: 0 0 auto;
+  color: #d66d3e;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.bb-composer-product-option:disabled .bb-composer-product-option-action {
+  color: #9a7770;
+}
+
+.bb-composer-catalog-message,
+.bb-composer-catalog-error {
+  margin: 0;
+  padding: 18px 13px;
+  color: #858c92;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bb-composer-catalog-error {
+  color: #a53d2b;
+}
+
+.bb-composer-catalog-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid #f0efec;
+  background: #faf9f7;
+  color: #858c92;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Selected product */
+.bb-composer-selected-product {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 13px;
+  padding: 11px;
+  border: 1px solid #e9e7e2;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.bb-composer-selected-product > img,
+.bb-composer-selected-product > .bb-composer-product-placeholder {
+  flex: 0 0 65px;
+  width: 65px;
+  height: 65px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.bb-composer-selected-product-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 20px;
+}
+
+.bb-composer-selected-product-info strong {
+  color: #17243a;
+  font-size: 12px;
+}
+
+.bb-composer-selected-product-info span,
+.bb-composer-selected-product-info small {
+  color: #858c92;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.bb-composer-remove-product {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 27px;
+  height: 27px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f0ed;
+  color: #59636b;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.bb-composer-remove-product:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .bb-composer-product-section {
+    padding: 12px;
+  }
+
+  .bb-composer-product-heading {
+    align-items: flex-start;
+  }
+
+  .bb-composer-product-tabs button {
+    font-size: 10px;
+  }
+
+  .bb-composer-product-option {
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .bb-composer-product-option > img,
+  .bb-composer-product-option > .bb-composer-product-placeholder {
+    flex-basis: 48px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .bb-composer-product-option-action {
+    font-size: 9px;
+  }
+}
+
+/* Composer content mode and product creation */
+.bb-composer-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: -5px 0 19px;
+  padding: 5px;
+  border-radius: 12px;
+  background: #f1f0ed;
+}
+.bb-composer-mode-tabs button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #737b82;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.bb-composer-mode-tabs button.active {
+  background: #17243a;
+  color: #fff;
+  box-shadow: 0 2px 7px rgb(23 36 58 / 12%);
+}
+.bb-composer-mode-tabs button:disabled { opacity: .5; cursor: not-allowed; }
+
+.bb-composer-new-product {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #e9e7e2;
+  border-radius: 11px;
+  background: #fff;
+}
+.bb-composer-new-product label {
+  display: grid;
+  gap: 6px;
+  color: #263238;
+  font-size: 12px;
+  font-weight: 700;
+}
+.bb-composer-new-product input,
+.bb-composer-new-product select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 11px;
+  border: 1px solid #e5e3de;
+  border-radius: 9px;
+  background: #fff;
+  color: #263238;
+  font: inherit;
+  font-size: 13px;
+}
+.bb-composer-product-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 9px;
+}
+.bb-composer-product-cancel { justify-self: start; min-height: 35px; }
+.bb-composer-sharing {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid #e9e7e2;
+  border-radius: 12px;
+  background: #faf9f7;
+}
+.bb-composer-sharing > strong {
+  color: #263238;
+  font-size: 13px;
+}
+.bb-composer-sharing label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #4f5961;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.bb-composer-sharing input { margin: 2px 0 0; accent-color: #17243a; }
+.bb-composer-sharing p {
+  margin: 0;
+  color: #858c92;
+  font-size: 10px;
+  line-height: 1.5;
+}
+@media (max-width: 560px) {
+  .bb-composer-product-fields { grid-template-columns: 1fr 1fr; }
+  .bb-composer-product-fields label:last-child { grid-column: 1 / -1; }
+  .bb-composer-product-heading { flex-wrap: wrap; }
+}

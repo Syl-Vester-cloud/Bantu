@@ -1,0 +1,156 @@
+
+.bb-kingdom-page {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  color: var(--bb-charcoal);
+}
+
+.bb-kingdom-back {
+  border: 0;
+  background: transparent;
+  color: var(--bb-muted);
+  font: inherit;
+  cursor: pointer;
+  padding: 8px 0;
+  margin-bottom: 20px;
+}
+
+.bb-kingdom-header {
+  padding: 30px 24px;
+  border-radius: 18px;
+  background: var(--bb-navy);
+  color: white;
+  margin-bottom: 24px;
+}
+
+.bb-kingdom-eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  opacity: 0.75;
+}
+
+.bb-kingdom-header h1 {
+  margin: 10px 0;
+  font-size: clamp(28px, 6vw, 40px);
+}
+
+.bb-kingdom-header p {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.bb-kingdom-section {
+  background: var(--bb-white);
+  border: 1px solid var(--bb-border);
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+.bb-kingdom-section h2 {
+  font-size: 19px;
+  margin: 0 0 18px;
+}
+
+.bb-kingdom-leadership {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.bb-kingdom-leader {
+  border: 1px solid var(--bb-border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.bb-kingdom-leader-title {
+  color: var(--bb-coral);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bb-kingdom-leader h3 {
+  margin: 8px 0;
+}
+
+.bb-kingdom-leader p,
+.bb-kingdom-empty {
+  color: var(--bb-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.bb-kingdom-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bb-kingdom-section-heading span {
+  color: var(--bb-muted);
+  font-size: 13px;
+}
+
+.bb-kingdom-subjects {
+  display: flex;
+  flex-direction: column;
+}
+
+.bb-kingdom-subject {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--bb-border);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.bb-kingdom-subject:last-child {
+  border-bottom: 0;
+}
+
+.bb-kingdom-subject-avatar {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bb-warm);
+  color: var(--bb-navy);
+  font-weight: 700;
+}
+
+.bb-kingdom-subject-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bb-kingdom-subject-details small {
+  color: var(--bb-muted);
+}
+
+.bb-kingdom-error {
+  color: #b42318;
+}
+
+@media (max-width: 600px) {
+  .bb-kingdom-page {
+    padding: 16px 12px 36px;
+  }
+
+  .bb-kingdom-section {
+    padding: 17px;
+  }
+}

@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bebantu_dev
+      POSTGRES_USER: bebantu
+      POSTGRES_PASSWORD: bebantu_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - bebantu_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bebantu -d bebantu_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - bebantu_redis_data:/data
+volumes:
+  bebantu_postgres_data:
+  bebantu_redis_data:
