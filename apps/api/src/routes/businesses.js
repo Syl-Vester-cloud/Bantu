@@ -484,10 +484,12 @@ businessesRouter.get('/:businessId/products', requireAuth, async (req, res, next
 
 // Update an existing product and record stock changes in the inventory ledger.
 businessesRouter.patch('/:businessId/products/:productId', requireAuth, async (req, res, next) => {
+  console.log("updating a product..")
   try {
     const ownerId = req.auth.user.id;
     const { businessId, productId } = req.params;
     const body = req.body || {};
+     console.log(body, "body from fronte",body.quantity)
 
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const shortDescription = typeof body.shortDescription === 'string'

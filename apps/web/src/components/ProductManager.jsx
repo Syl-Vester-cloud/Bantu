@@ -256,15 +256,31 @@ setEditingProduct(product);
       setError('Enter a whole-number stock quantity of zero or more.');
       return;
     }
-
+  // console.log('STOCK INPUT DEBUG:', {
+  //rawValue: form.quantity,
+ // numericValue: Number(form.quantity),
+ // editingProduct: editingProduct?.title
+//});
     setSaving(true);
 
     try {
      const mediaAssetIds = await uploadImages();
 
 setUploadProgress('Updating product images and details…');
+console.log('FINAL PATCH PAYLOAD:', JSON.stringify({
+  title,
+  shortDescription: form.shortDescription.trim(),
+  description: form.description.trim(),
+  price,
+  currency: form.currency.trim().toUpperCase(),
+  quantity,
+  allowReselling: form.allowReselling,
+  existingImageIds: existingImages.map(image => image.id),
+  mediaAssetIds
+}, null, 2));
 
 const response = await apiRequest(
+
   `/api/v1/businesses/${selectedBusiness.id}/products/${editingProduct.id}`,
   {
     method: 'PATCH',
@@ -280,8 +296,8 @@ const response = await apiRequest(
       mediaAssetIds
     })
   }
-);
-
+)
+  
       if (!response?.data?.id) {
         throw new Error('The product could not be updated.');
       }
@@ -495,9 +511,14 @@ async function createProduct(event) {
                 min="0"
                 step="1"
                 value={form.quantity}
-                onChange={event => updateForm('quantity', event.target.value)}
+                onChange={event => updateForm('quantity', event.target.value)
+                }
                 required
               />
+              <small style={{ color: '#888' }}>
+  Debug — Input: {JSON.stringify(form.quantity)}
+  | Numeric: {Number(form.quantity)}
+</small>
             </label>
 
             <div className="product-field product-field-full">

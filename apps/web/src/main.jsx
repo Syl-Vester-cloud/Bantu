@@ -6,6 +6,7 @@ import MemberProfile from './components/MemberProfile.jsx';
 import KingdomPage from './components/KingdomPage.jsx';
 import BusinessCenter from './components/BusinessCenter.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
+import CartPage from './components/CartPage.jsx';
 import './styles.css';
 import './components/AuthExperience.css';
 
@@ -936,6 +937,7 @@ useEffect(() => {
   const businessPage = pathname === '/business' || pathname === '/business/';
   const kingdomMatch = pathname.match(/^\/kingdoms\/([^/]+)\/?$/);
   const productMatch = pathname.match(/^\/products\/([^/]+)\/?$/);
+  const cartPage = pathname === '/cart' || pathname === '/cart/';
 
   if (authMode) {
     return <AuthScreen key={pathname} initialMode={authMode} onAuthenticated={handleAuthenticated} />;
@@ -1047,7 +1049,14 @@ useEffect(() => {
         </aside>
 
         <section className="bb-home-content">
-         {productMatch ? (
+         {cartPage ? (
+  <CartPage
+    apiRequest={apiRequest}
+    navigate={navigate}
+    currentUser={currentUser}
+    onCartChange={setCartCount}
+  />
+) : productMatch ? (
   <ProductDetails
   productId={decodeURIComponent(productMatch[1])}
   apiRequest={apiRequest}
