@@ -3,6 +3,7 @@ import './BusinessCenter.css';
 import StoreManager from './StoreManager';
 import ProductManager from './ProductManager';
 import BusinessOrders from './BusinessOrders';
+import InventoryManager from './InventoryManager';
 
 class StoreManagerErrorBoundary extends React.Component {
   constructor(props) {
@@ -65,6 +66,13 @@ export default function BusinessCenter({ apiRequest, navigate }) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [resellerListings, setResellerListings] = useState([]);
+  const [resellerLoading, setResellerLoading] = useState(false);
+  const [editingListingId, setEditingListingId] = useState('');
+  const [editRetailPrice, setEditRetailPrice] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [listingSaving, setListingSaving] = useState(false);
+  const [sharingListingId, setSharingListingId] = useState('');
 
   const loadBusinesses = useCallback(async () => {
     setLoading(true);
@@ -92,6 +100,71 @@ export default function BusinessCenter({ apiRequest, navigate }) {
   const selectedBusiness = businesses.find(
     business => business.id === selectedBusinessId
   );
+
+  const loadResellerListings = useCallback(async () => {
+    setResellerLoading(true);
+    try {
+      const result = await apiRequest('/api/v1/products/reseller-listings/mine');
+      setResellerListings(Array.isArray(result?.data) ? result.data : []);
+    } catch (err) {
+      setError(err.message || 'Unable to load your reseller listings.');
+    } finally {
+      setResellerLoading(false);
+    }
+  }, [apiRequest]);
+
+  useEffect(() => {
+    if (activeSection === 'resellers') loadResellerListings();
+  }, [activeSection, loadResellerListings]);
+
+  function beginListingEdit(listing) {
+    setEditingListingId(listing.id);
+    setEditRetailPrice(listing.retailPrice);
+    setEditDescription(listing.description || '');
+  }
+
+  async function saveListingEdit(listingId) {
+    setListingSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest(`/api/v1/products/reseller-listings/${listingId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ retailPrice: editRetailPrice, description: editDescription })
+      });
+      setEditingListingId('');
+      await loadResellerListings();
+      setMessage('Your reseller listing changes have been saved. They have not been published as a new feed post.');
+    } catch (err) {
+      setError(err.message || 'Unable to save this reseller listing.');
+    } finally {
+      setListingSaving(false);
+    }
+  }
+
+  async function shareListingToFeed(listing) {
+    setSharingListingId(listing.id);
+    setError('');
+    setMessage('');
+    try {
+      await apiRequest('/api/v1/posts', {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'POST',
+          productId: listing.productId,
+          resellerListingId: listing.id,
+          body: listing.description?.trim() || `Available from ${listing.business?.name || 'my business'}.`,
+          audience: 'PUBLIC'
+        })
+      });
+      await loadResellerListings();
+      setMessage(listing.isSharedToFeed ? 'Your existing feed post has been updated.' : 'Your reseller listing has been shared to the feed.');
+    } catch (err) {
+      setError(err.message || 'Unable to share this listing to the feed.');
+    } finally {
+      setSharingListingId('');
+    }
+  }
 
   const approvedCount = businesses.filter(b => b.status === 'ACTIVE').length;
   const pendingCount = businesses.filter(b => b.status === 'DRAFT').length;
@@ -184,7 +257,7 @@ export default function BusinessCenter({ apiRequest, navigate }) {
           />
 
           <p className="bb-business-form-note">
-            Applications are reviewed manually. Ordinary community posts and stories remain available while you wait. Product posts and product stories require business approval.
+Your business becomes active after registration in the current launch setup. You can then manage your catalogue and publish product posts and stories.
           </p>
 
           <button className="bb-business-primary" type="submit" disabled={submitting || !name.trim()}>
@@ -311,6 +384,54 @@ export default function BusinessCenter({ apiRequest, navigate }) {
     );
   }
 
+  function renderResellers() {
+    return (
+      <>
+        <div className="bb-business-welcome">
+          <div>
+            <span className="bb-business-kicker">YOUR RESELLER CATALOG</span>
+            <h1>Reseller listings</h1>
+            <p>Save and customize products here. Share to your feed only when you are ready.</p>
+          </div>
+          <button className="bb-business-text-button" type="button" onClick={loadResellerListings}>Refresh listings</button>
+        </div>
+        {resellerLoading ? <div className="bb-business-loading">Loading reseller listings…</div> : resellerListings.length === 0 ? (
+          <section className="bb-business-panel"><div className="bb-business-empty"><h3>No reseller listings yet</h3><p>Open a product that allows reselling and choose “Resell this product”. Your saved listing will appear here.</p><button className="bb-business-primary" type="button" onClick={() => navigate('/')}>Discover products</button></div></section>
+        ) : (
+          <div className="bb-reseller-listings">
+            {resellerListings.map(listing => (
+              <article className="bb-business-panel bb-reseller-listing" key={listing.id}>
+                <div className="bb-reseller-listing-main">
+                  {listing.product?.images?.[0]?.url ? <img src={listing.product.images[0].url} alt={listing.product.images[0].altText || listing.product.title} /> : <div className="bb-reseller-image-placeholder">◇</div>}
+                  <div className="bb-reseller-listing-info">
+                    <h2>{listing.product?.title || 'Product'}</h2>
+                    <p>{listing.variant?.title || 'Standard option'} · Original seller: {listing.product?.business?.name || 'Original business'}</p>
+                    <strong>{listing.currency} {listing.retailPrice}</strong>
+                    <small>Reseller business: {listing.business?.name || 'Business not selected'} · {listing.isSharedToFeed ? 'Shared to feed' : 'Not yet shared'}</small>
+                  </div>
+                </div>
+                {editingListingId === listing.id ? (
+                  <div className="bb-reseller-edit-form">
+                    <label>Resale price ({listing.currency})</label>
+                    <input value={editRetailPrice} onChange={event => setEditRetailPrice(event.target.value)} inputMode="decimal" />
+                    <label>Your product description</label>
+                    <textarea value={editDescription} onChange={event => setEditDescription(event.target.value)} rows={3} maxLength={5000} />
+                    <div className="bb-reseller-actions"><button type="button" className="bb-business-primary" disabled={listingSaving} onClick={() => saveListingEdit(listing.id)}>{listingSaving ? 'Saving…' : 'Save changes'}</button><button type="button" className="bb-business-text-button" onClick={() => setEditingListingId('')}>Cancel</button></div>
+                  </div>
+                ) : (
+                  <>
+                    {listing.description && <p className="bb-reseller-description">{listing.description}</p>}
+                    <div className="bb-reseller-actions"><button type="button" className="bb-business-text-button" onClick={() => beginListingEdit(listing)}>Edit listing</button><button type="button" className="bb-business-primary" disabled={sharingListingId === listing.id || listing.status !== 'ACTIVE' || listing.business?.status !== 'ACTIVE'} onClick={() => shareListingToFeed(listing)}>{sharingListingId === listing.id ? 'Sharing…' : listing.isSharedToFeed ? 'Update Feed Post' : 'Share to Feed'}</button></div>
+                  </>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+
   function renderModulePlaceholder() {
     return (
       <section className="bb-business-panel bb-module-placeholder">
@@ -357,6 +478,11 @@ export default function BusinessCenter({ apiRequest, navigate }) {
                 <option key={business.id} value={business.id}>{business.name}</option>
               ))}
             </select>
+          )}
+          {selectedBusiness?.slug && selectedBusiness.status === 'ACTIVE' && (
+            <button className="bb-business-community-link" type="button" onClick={() => navigate(`/stores/${encodeURIComponent(selectedBusiness.slug)}`)}>
+              View Store ↗
+            </button>
           )}
           <button className="bb-business-community-link" type="button" onClick={() => navigate('/')}>
             Back to community
@@ -419,6 +545,10 @@ export default function BusinessCenter({ apiRequest, navigate }) {
               selectedBusiness={selectedBusiness}
               apiRequest={apiRequest}
             />
+          ) : activeSection === 'inventory' ? (
+            <InventoryManager business={selectedBusiness} apiRequest={apiRequest} />
+          ) : activeSection === 'resellers' ? (
+            renderResellers()
           ) : activeSection === 'orders' || activeSection === 'fulfilment' ? (
             <BusinessOrders
               apiRequest={apiRequest}

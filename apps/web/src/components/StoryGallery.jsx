@@ -348,19 +348,6 @@ export default function StoryGallery({ onCreateStory, refreshKey = 0 }) {
                 </p>
               )}
 
-              {activeStory.product && (
-                <a
-                  className="story-product-link"
-                  href={
-                    activeStory.resellerListing
-                      ? `/resell/${activeStory.resellerListing.publicSlug}`
-                      : `/products/${activeStory.product.id}`
-                  }
-                >
-                  View product <span>→</span>
-                </a>
-              )}
-
               <button
                 className="story-viewer-hit story-hit-left"
                 onClick={previousStory}
@@ -373,6 +360,24 @@ export default function StoryGallery({ onCreateStory, refreshKey = 0 }) {
                 aria-label="Next story"
               />
             </div>
+
+            {activeStory.product && (
+              <div className="story-catalog-footer">
+                <div className="story-catalog-actions">
+                  {(activeStory.resellerListing?.business?.slug || activeStory.product?.business?.slug) && (
+                    <a className="story-business-link" href={`/stores/${encodeURIComponent((activeStory.resellerListing?.business || activeStory.product.business).slug)}`}>Visit { (activeStory.resellerListing?.business || activeStory.product.business).name }’s store →</a>
+                  )}
+                  <a
+                    className="story-product-link"
+                    href={activeStory.resellerListing
+                      ? `/products/${encodeURIComponent(activeStory.product.id)}?resellerListingId=${encodeURIComponent(activeStory.resellerListing.id)}`
+                      : `/products/${encodeURIComponent(activeStory.product.id)}`}
+                  >
+                    View product in catalog <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </div>
+            )}
           </section>
         </div>
       )}

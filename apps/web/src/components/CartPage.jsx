@@ -192,12 +192,11 @@ export default function CartPage({ apiRequest, navigate, currentUser, onCartChan
                         {formatPrice(item.pricing?.lineTotal, item.pricing?.currency)}
                       </strong>
                     </div>
-                    {item.product?.originalSeller?.businessName && (
+                    {item.reseller?.business?.name ? (
+                      <p className="bb-cart-seller">Sold by {item.reseller.business.name}</p>
+                    ) : item.product?.originalSeller?.businessName ? (
                       <p className="bb-cart-seller">Sold by {item.product.originalSeller.businessName}</p>
-                    )}
-                    {item.reseller?.user && (
-                      <p className="bb-cart-reseller">Reseller listing</p>
-                    )}
+                    ) : null}
                     {unavailable && (
                       <p className="bb-cart-stock-warning">
                         {item.availability?.unavailableReason || 'This item is currently unavailable.'}

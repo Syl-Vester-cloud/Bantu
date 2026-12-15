@@ -6,6 +6,7 @@ import MemberProfile from './components/MemberProfile.jsx';
 import KingdomPage from './components/KingdomPage.jsx';
 import BusinessCenter from './components/BusinessCenter.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
+import BusinessStorefront from './components/BusinessStorefront.jsx';
 import CartPage from './components/CartPage.jsx';
 import CheckoutPage from './components/CheckoutPage.jsx';
 import OrdersPage from './components/OrdersPage.jsx';
@@ -721,7 +722,8 @@ function HomeFeed({ currentUser, onSignIn, onEditPost, refreshKey, onOpenProduct
     <div className="bb-post-list">
       {posts.map(post => {
         const author = post.author || {};
-        const name = author.displayName || author.username || 'Bebantu member';
+        const resellerBusiness = post.resellerListing?.business || null;
+        const name = resellerBusiness?.name || author.displayName || author.username || 'Bebantu member';
         const media = post.media?.[0];
 const productImage = post.product?.images?.[0];
 
@@ -740,8 +742,8 @@ const displayMedia = media || (
               <div className="bb-post-author">
                 <div className="bb-avatar">{name.charAt(0).toUpperCase()}</div>
                 <div>
-                  <strong>{name}</strong>
-                  <span>{author.username ? `@${author.username}` : 'Bebantu member'}</span>
+                  {resellerBusiness?.slug ? <a className="bb-post-business-name" href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>{name}</a> : <strong>{name}</strong>}
+                  <span>{resellerBusiness ? <a href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>Visit Store →</a> : (author.username ? `@${author.username}` : 'Bebantu member')}</span>
                 </div>
               </div>
 
@@ -801,7 +803,7 @@ const displayMedia = media || (
   ) : post.product ? (
     <a
       className="bb-product-image-link"
-      href={`/products/${encodeURIComponent(post.product.id)}`}
+      href={`/products/${encodeURIComponent(post.product.id)}${post.resellerListing?.id ? `?resellerListingId=${encodeURIComponent(post.resellerListing.id)}` : ''}`}
       onClick={handleInternalNavigation}
       aria-label={`View ${post.product.title}`}
     >
@@ -821,14 +823,21 @@ const displayMedia = media || (
 )}
 
 {post.product && (
-  <a
-    className="bb-post-product bb-post-product-link"
-    href={`/products/${encodeURIComponent(post.product.id)}`}
-    onClick={handleInternalNavigation}
-  >
-    <strong>{post.product.title}</strong>
-    <span>View product →</span>
-  </a>
+  <div className="bb-post-product bb-post-product-link">
+    <a
+      className="bb-post-product-main-link"
+      href={`/products/${encodeURIComponent(post.product.id)}${post.resellerListing?.id ? `?resellerListingId=${encodeURIComponent(post.resellerListing.id)}` : ''}`}
+      onClick={handleInternalNavigation}
+    >
+      <strong>{post.product.title}</strong>
+      <span>View product →</span>
+    </a>
+    {((post.resellerListing?.business) || post.product.business)?.slug && (
+      <a className="bb-post-store-attribution" href={`/stores/${encodeURIComponent((post.resellerListing?.business || post.product.business).slug)}`} onClick={handleInternalNavigation}>
+        Sold by {(post.resellerListing?.business || post.product.business).name} · Visit Store →
+      </a>
+    )}
+  </div>
 )}
 
             <PostInteractions postId={post.id} />
@@ -957,6 +966,7 @@ useEffect(() => {
   const authMode = authModes[pathname];
   const memberProfileMatch = pathname.match(/^\/members\/([A-Za-z0-9_]+)\/?$/);
   const businessPage = pathname === '/business' || pathname === '/business/';
+  const storeMatch = pathname.match(/^\/stores\/([^/]+)\/?$/);
   const kingdomMatch = pathname.match(/^\/kingdoms\/([^/]+)\/?$/);
   const productMatch = pathname.match(/^\/products\/([^/]+)\/?$/);
   const cartPage = pathname === '/cart' || pathname === '/cart/';
@@ -1095,6 +1105,8 @@ useEffect(() => {
 />
 ) : businessPage ? (
   <BusinessCenter apiRequest={apiRequest} navigate={navigate} />
+) : storeMatch ? (
+  <BusinessStorefront slug={decodeURIComponent(storeMatch[1])} apiRequest={apiRequest} navigate={navigate} />
 ) : kingdomMatch ? (
   <KingdomPage
     kingdomIdentifier={decodeURIComponent(kingdomMatch[1])}

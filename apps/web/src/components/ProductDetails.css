@@ -354,9 +354,15 @@
 
 .bb-product-purchase-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: 1fr;
+  gap: 10px;
   margin: 20px 0;
+}
+
+.bb-product-secondary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .bb-product-purchase-actions button {
@@ -384,6 +390,12 @@
   border: 1px solid #fff;
   background: #fff;
   color: #080808;
+}
+
+.bb-product-resell-button {
+  border: 1px solid #555;
+  background: #262626;
+  color: #fff;
 }
 
 .bb-product-purchase-actions button:not(:disabled):active {
@@ -417,8 +429,28 @@
 }
 
 @media (max-width: 600px) {
-  .bb-product-purchase-actions {
-    grid-template-columns: 1fr;
+  .bb-product-purchase-actions,
+  .bb-product-secondary-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bb-product-purchase-actions > .bb-product-add-button {
+    grid-column: 1 / -1;
   }
 }
 
+
+.bb-resell-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 18px; background: rgba(0,0,0,.72); }
+.bb-resell-modal { width: min(100%, 480px); max-height: min(90vh, 760px); overflow: auto; display: grid; gap: 11px; padding: 24px; border: 1px solid #333; border-radius: 16px; background: #111; color: #fff; box-shadow: 0 24px 80px rgba(0,0,0,.4); }
+.bb-resell-modal-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.bb-resell-modal-heading h2 { margin: 4px 0 12px; font-size: 23px; }
+.bb-resell-close { border: 0; background: transparent; color: #fff; font-size: 28px; cursor: pointer; }
+.bb-resell-original-price { margin: 0 0 8px; color: #bbb; font-size: 13px; }
+.bb-resell-modal label { margin-top: 6px; color: #ddd; font-size: 13px; font-weight: 650; }
+.bb-resell-modal input, .bb-resell-modal select, .bb-resell-modal textarea { width: 100%; min-height: 44px; box-sizing: border-box; padding: 11px 12px; border: 1px solid #444; border-radius: 9px; background: #1b1b1b; color: #fff; font: inherit; }
+.bb-resell-modal textarea { resize: vertical; }
+.bb-resell-help { color: #aaa; font-size: 12px; }
+.bb-resell-submit, .bb-resell-no-business button { min-height: 48px; margin-top: 8px; padding: 12px; border: 0; border-radius: 9px; background: #fff; color: #111; font-weight: 750; cursor: pointer; }
+.bb-resell-submit:disabled { opacity: .45; cursor: not-allowed; }
+.bb-resell-no-business p { color: #ccc; line-height: 1.5; }
+
+.bb-product-store-link{display:block;color:#171717;text-decoration:none;font-weight:800}.bb-product-store-link:hover{text-decoration:underline}.bb-product-visit-store{display:inline-block;margin-top:5px;color:#555;font-size:12px;font-weight:750;text-decoration:none}.bb-product-visit-store:hover{color:#000;text-decoration:underline}.bb-product-original-seller{margin-top:12px;color:#777;font-size:12px}.bb-product-original-seller a{color:#222;font-weight:700}

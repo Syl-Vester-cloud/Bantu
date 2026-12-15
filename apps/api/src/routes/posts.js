@@ -214,9 +214,7 @@ const postInclude = {
       description: true,
       currency: true,
       status: true,
-      business: {
-        select: { id: true, name: true, slug: true, logoUrl: true, status: true }
-      },
+      business: { select: { id: true, name: true, slug: true, logoUrl: true } },
       variants: {
         where: { isActive: true },
         orderBy: { isDefault: 'desc' },
@@ -249,7 +247,9 @@ const postInclude = {
       retailPrice: true,
       currency: true,
       publicSlug: true,
-      status: true
+      status: true,
+      description: true,
+      business: { select: { id: true, name: true, slug: true, logoUrl: true } }
     }
   }
 };
@@ -274,12 +274,7 @@ function publicPost(post) {
           shortDescription: post.product.shortDescription,
           description: post.product.description,
           currency: post.product.currency,
-          business: post.product.business ? {
-            id: post.product.business.id,
-            name: post.product.business.name,
-            slug: post.product.business.slug,
-            logoUrl: post.product.business.logoUrl
-          } : null,
+          business: post.product.business,
           variants: post.product.variants.map(variant => ({
             ...variant,
             price: variant.price.toString()
@@ -292,7 +287,9 @@ function publicPost(post) {
           id: post.resellerListing.id,
           retailPrice: post.resellerListing.retailPrice,
           currency: post.resellerListing.currency,
-          publicSlug: post.resellerListing.publicSlug
+          publicSlug: post.resellerListing.publicSlug,
+          description: post.resellerListing.description,
+          business: post.resellerListing.business
         }
       : null
   };
@@ -326,16 +323,11 @@ async function getAccessiblePost(postId, userId) {
   const post = await prisma.post.findFirst({
     where: {
       id: postId,
-      status: 'PUBLISHED',
-      OR: [
-        { type: 'POST' },
-        { type: 'STORY', expiresAt: { gt: new Date() } }
-      ]
+      type: 'POST',
+      status: 'PUBLISHED'
     },
     select: {
       id: true,
-      type: true,
-      expiresAt: true,
       authorId: true,
       audience: true,
       selectedViewers: {
@@ -628,6 +620,7 @@ if (productId) {
             }
           }
         },
+        business: { select: { id: true, name: true, status: true } },
         variant: {
           select: {
             id: true,
@@ -659,6 +652,8 @@ if (productId) {
       listing.product.status !== 'ACTIVE' ||
       listing.product.business.status !== 'ACTIVE' ||
       !listing.product.allowReselling ||
+      !listing.business ||
+      listing.business.status !== 'ACTIVE' ||
       !listing.variant.isActive ||
       listing.variant.productId !== productId
     ) {
@@ -723,6 +718,22 @@ if (productId) {
     }
   }
 }
+
+    // A reseller listing has one feed post. Re-sharing updates that post rather than duplicating it.
+    if (resellerListingId && type === 'POST') {
+      const existingShare = await prisma.post.findFirst({
+        where: { resellerListingId, type: 'POST', status: 'PUBLISHED' },
+        include: postInclude
+      });
+      if (existingShare) {
+        const updatedShare = await prisma.post.update({
+          where: { id: existingShare.id },
+          data: { body: cleanBody || null, audience: postAudience },
+          include: postInclude
+        });
+        return res.json({ data: publicPost(updatedShare), message: 'Your existing feed post has been updated.' });
+      }
+    }
 
     const now = new Date();
 

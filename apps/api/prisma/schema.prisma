@@ -329,6 +329,7 @@ model Business {
   locations          BusinessLocation[]
   inventoryLocations InventoryLocation[]
   products           Product[]
+  resellerListings   ResellerListing[]
   sellerOrders       SellerOrder[]
   originalOrderItems OrderItem[]         @relation("OriginalBusinessOrderItems")
 
@@ -688,6 +689,7 @@ model ResellerListing {
   productId   String
   variantId   String
   resellerId  String
+  businessId  String?
   retailPrice Decimal       @db.Decimal(14, 2)
   description String? @db.Text
   currency    String        @db.Char(3)
@@ -699,6 +701,7 @@ model ResellerListing {
   product     Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
   variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
   reseller    User           @relation(fields: [resellerId], references: [id], onDelete: Restrict)
+  business    Business?      @relation(fields: [businessId], references: [id], onDelete: Restrict)
   orderItems  OrderItem[]
   statusPosts Post[]
   cartItems CartItem[]

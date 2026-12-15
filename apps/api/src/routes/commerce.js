@@ -401,7 +401,7 @@ commerceRouter.post('/checkout', async (req, res) => {
             include: {
               product: { include: { business: true } },
               variant: { include: { inventoryLevels: { where: { location: { isActive: true } } } } },
-              resellerListing: true
+              resellerListing: { include: { business: true } }
             }
           }
         }
@@ -428,7 +428,7 @@ commerceRouter.post('/checkout', async (req, res) => {
         if (!Number.isInteger(cartItem.quantity) || cartItem.quantity < 1 || cartItem.quantity > MAX_QUANTITY) {
           throw fail(409, 'INVALID_CART_QUANTITY', 'A cart quantity is invalid. Review your cart.');
         }
-        if (listing && (listing.status !== 'ACTIVE' || !product.allowReselling || listing.productId !== product.id || listing.variantId !== variant.id || listing.currency !== product.currency || listing.retailPrice.lt(variant.price))) {
+        if (listing && (listing.status !== 'ACTIVE' || (listing.businessId && listing.business?.status !== 'ACTIVE') || !product.allowReselling || listing.productId !== product.id || listing.variantId !== variant.id || listing.currency !== product.currency || listing.retailPrice.lt(variant.price))) {
           throw fail(409, 'RESELLER_LISTING_UNAVAILABLE', `${product.title} reseller listing is no longer valid.`);
         }
         const unitPrice = listing ? listing.retailPrice : variant.price;

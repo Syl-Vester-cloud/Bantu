@@ -41,6 +41,7 @@ function getCartItemStatus(item) {
   if (listing) {
     listingValid =
       listing.status === 'ACTIVE' &&
+      (!listing.businessId || listing.business?.status === 'ACTIVE') &&
       listing.productId === product.id &&
       listing.variantId === variant.id &&
       product.allowReselling &&
@@ -151,6 +152,7 @@ const cartItemInclude = {
       currency: true,
       description: true,
       status: true,
+      business: { select: { id: true, name: true, slug: true, logoUrl: true, status: true } },
       reseller: {
         select: {
           id: true,
@@ -203,7 +205,8 @@ function serializeCartItem(item) {
       ? {
           listingId: listing.id,
           user: listing.reseller,
-          description: listing.description
+          description: listing.description,
+          business: listing.business || null
         }
       : null,
 

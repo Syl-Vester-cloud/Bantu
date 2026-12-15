@@ -687,3 +687,18 @@
     flex-direction: column;
   }
 }
+
+.bb-reseller-listings { display: grid; gap: 16px; }
+.bb-reseller-listing { display: grid; gap: 16px; }
+.bb-reseller-listing-main { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.bb-reseller-listing-main img, .bb-reseller-image-placeholder { width: 92px; height: 92px; flex: 0 0 92px; object-fit: cover; border-radius: 12px; background: #171717; }
+.bb-reseller-image-placeholder { display: grid; place-items: center; color: #aaa; font-size: 30px; }
+.bb-reseller-listing-info { display: grid; gap: 5px; min-width: 0; }
+.bb-reseller-listing-info h2 { margin: 0; font-size: 17px; }
+.bb-reseller-listing-info p, .bb-reseller-listing-info small, .bb-reseller-description { margin: 0; color: #777; font-size: 13px; }
+.bb-reseller-listing-info strong { font-size: 16px; }
+.bb-reseller-edit-form { display: grid; gap: 8px; }
+.bb-reseller-edit-form label { font-size: 13px; font-weight: 600; }
+.bb-reseller-edit-form input, .bb-reseller-edit-form textarea { width: 100%; box-sizing: border-box; border: 1px solid #444; border-radius: 10px; padding: 11px 12px; background: #111; color: inherit; font: inherit; }
+.bb-reseller-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 600px) { .bb-reseller-listing-main { align-items: flex-start; } .bb-reseller-listing-main img, .bb-reseller-image-placeholder { width: 76px; height: 76px; flex-basis: 76px; } .bb-reseller-actions > button { flex: 1 1 auto; } }

@@ -118,6 +118,94 @@ businessesRouter.get('/mine', requireAuth, async (req, res, next) => {
   }
 });
 
+// Public storefront: exposes only active business details and currently sellable catalogue items.
+businessesRouter.get('/store/:slug', async (req, res, next) => {
+  try {
+    const business = await prisma.business.findFirst({
+      where: { slug: req.params.slug, status: 'ACTIVE' },
+      select: {
+        id: true, name: true, slug: true, description: true,
+        logoUrl: true, coverUrl: true,
+        products: {
+          where: { status: 'ACTIVE' },
+          orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+          select: {
+            id: true, title: true, shortDescription: true,
+            currency: true, images: {
+              orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }], take: 1,
+              select: { url: true, altText: true }
+            },
+            variants: {
+              where: { isActive: true }, orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+              select: {
+                id: true, title: true, price: true, manageStock: true, allowBackorder: true,
+                inventoryLevels: { where: { location: { isActive: true } }, select: { onHand: true, reserved: true } }
+              }
+            }
+          }
+        },
+        resellerListings: {
+          where: {
+            status: 'ACTIVE',
+            product: { is: { status: 'ACTIVE', business: { is: { status: 'ACTIVE' } } } },
+            variant: { is: { isActive: true } }
+          },
+          orderBy: { updatedAt: 'desc' },
+          select: {
+            id: true, publicSlug: true, retailPrice: true, currency: true,
+            description: true,
+            product: {
+              select: {
+                id: true, title: true, shortDescription: true,
+                images: { orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }], take: 1, select: { url: true, altText: true } },
+                business: { select: { name: true, slug: true } }
+              }
+            },
+            variant: { select: { id: true, title: true, manageStock: true, allowBackorder: true, inventoryLevels: { where: { location: { isActive: true } }, select: { onHand: true, reserved: true } } } }
+          }
+        }
+      }
+    });
+
+    if (!business) return sendError(res, 404, 'STORE_NOT_FOUND', 'This business storefront is unavailable.');
+
+    return res.json({ data: {
+      business: {
+        id: business.id, name: business.name, slug: business.slug,
+        description: business.description, logoUrl: business.logoUrl,
+        coverUrl: business.coverUrl
+      },
+      products: business.products
+        .map(product => {
+          const variant = product.variants.find(item => {
+            const stock = item.inventoryLevels.reduce((sum, level) => sum + Math.max(0, level.onHand - level.reserved), 0);
+            return !item.manageStock || item.allowBackorder || stock > 0;
+          });
+          if (!variant) return null;
+          return {
+            id: product.id, title: product.title,
+            shortDescription: product.shortDescription,
+            currency: product.currency, image: product.images[0] || null,
+            variant: { id: variant.id, title: variant.title, price: variant.price.toString() },
+            kind: 'ORIGINAL'
+          };
+        })
+        .filter(Boolean),
+      resellerListings: business.resellerListings
+        .filter(listing => {
+          const stock = listing.variant.inventoryLevels.reduce((sum, level) => sum + Math.max(0, level.onHand - level.reserved), 0);
+          return !listing.variant.manageStock || listing.variant.allowBackorder || stock > 0;
+        })
+        .map(listing => ({
+          id: listing.id, publicSlug: listing.publicSlug,
+          retailPrice: listing.retailPrice.toString(), currency: listing.currency,
+          description: listing.description, product: listing.product,
+          variant: { id: listing.variant.id, title: listing.variant.title }, kind: 'RESELLER'
+        }))
+    } });
+  } catch (error) { next(error); }
+});
+
 // Publicly readable pickup options for an active business. Customer checkout cannot use the owner-only business endpoint.
 businessesRouter.get('/:businessId/pickup-locations', requireAuth, async (req, res, next) => {
   try {
@@ -500,6 +588,124 @@ businessesRouter.get('/:businessId/products', requireAuth, async (req, res, next
     next(error);
   }
 });
+
+
+// Adjust stock for a specific product variant without requiring a full product edit.
+businessesRouter.patch('/:businessId/inventory/:variantId', requireAuth, async (req, res, next) => {
+  try {
+    const { businessId, variantId } = req.params;
+    const ownerId = req.auth.user.id;
+    const quantity = req.body?.quantity;
+    const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+
+    if (!Number.isSafeInteger(quantity) || quantity < 0) {
+      return sendError(res, 400, 'INVALID_STOCK_QUANTITY', 'Enter a non-negative whole-number stock quantity.');
+    }
+
+    const result = await prisma.$transaction(async tx => {
+      const business = await tx.business.findFirst({
+        where: { id: businessId, ownerId, status: 'ACTIVE' },
+        select: { id: true }
+      });
+      if (!business) {
+        const error = new Error('An active business is required to adjust inventory.');
+        error.status = 403;
+        error.code = 'ACTIVE_BUSINESS_REQUIRED';
+        throw error;
+      }
+
+      const variant = await tx.productVariant.findFirst({
+        where: { id: variantId, product: { is: { businessId } } },
+        include: {
+          product: { select: { id: true, title: true, status: true } },
+          inventoryLevels: {
+            include: { location: { select: { id: true, name: true, code: true, isDefault: true, isActive: true } } },
+            orderBy: { createdAt: 'asc' }
+          }
+        }
+      });
+      if (!variant) {
+        const error = new Error('The product variant was not found in this business.');
+        error.status = 404;
+        error.code = 'INVENTORY_VARIANT_NOT_FOUND';
+        throw error;
+      }
+      if (variant.product.status === 'ARCHIVED') {
+        const error = new Error('Archived products cannot have their inventory adjusted.');
+        error.status = 409;
+        error.code = 'PRODUCT_ARCHIVED';
+        throw error;
+      }
+
+      const levels = variant.inventoryLevels;
+      const onHand = levels.reduce((sum, level) => sum + level.onHand, 0);
+      const reserved = levels.reduce((sum, level) => sum + level.reserved, 0);
+      if (quantity < reserved) {
+        const error = new Error(`Stock cannot be lower than ${reserved} units already reserved for orders.`);
+        error.status = 409;
+        error.code = 'STOCK_BELOW_RESERVED';
+        throw error;
+      }
+
+      let difference = quantity - onHand;
+      if (difference > 0) {
+        let target = levels.find(level => level.location.isDefault && level.location.isActive);
+        if (!target) {
+          let location = await tx.inventoryLocation.findFirst({
+            where: { businessId, isActive: true, isDefault: true }
+          });
+          if (!location) {
+            location = await tx.inventoryLocation.create({
+              data: { businessId, name: 'Main Location', code: 'MAIN', isDefault: true, isActive: true }
+            });
+          }
+          target = await tx.inventoryLevel.findUnique({ where: { variantId_locationId: { variantId, locationId: location.id } } });
+          if (!target) {
+            target = await tx.inventoryLevel.create({ data: { variantId, locationId: location.id, onHand: 0, reserved: 0 } });
+          }
+        }
+        const updated = await tx.inventoryLevel.update({ where: { id: target.id }, data: { onHand: { increment: difference } } });
+        await tx.inventoryMovement.create({
+          data: { variantId, inventoryLevelId: updated.id, type: 'STOCK_ADJUSTMENT', quantity: difference, referenceType: 'BUSINESS_CENTER', referenceId: businessId, note: note || 'Stock increased in Business Center.' }
+        });
+      } else if (difference < 0) {
+        let remaining = Math.abs(difference);
+        const ordered = [...levels].sort((a, b) => Number(b.location.isDefault) - Number(a.location.isDefault));
+        for (const level of ordered) {
+          if (!remaining) break;
+          const reducible = Math.max(0, level.onHand - level.reserved);
+          const reduction = Math.min(reducible, remaining);
+          if (!reduction) continue;
+          await tx.inventoryLevel.update({ where: { id: level.id }, data: { onHand: { decrement: reduction } } });
+          await tx.inventoryMovement.create({
+            data: { variantId, inventoryLevelId: level.id, type: 'STOCK_ADJUSTMENT', quantity: -reduction, referenceType: 'BUSINESS_CENTER', referenceId: businessId, note: note || 'Stock decreased in Business Center.' }
+          });
+          remaining -= reduction;
+        }
+        if (remaining) {
+          const error = new Error('Stock cannot be reduced because some units are reserved for orders.');
+          error.status = 409;
+          error.code = 'STOCK_ADJUSTMENT_CONFLICT';
+          throw error;
+        }
+      }
+
+      const refreshed = await tx.productVariant.findUnique({
+        where: { id: variantId },
+        include: { inventoryLevels: { include: { location: { select: { id: true, name: true, code: true, isDefault: true, isActive: true } } }, orderBy: { createdAt: 'asc' } } }
+      });
+      const nextOnHand = refreshed.inventoryLevels.reduce((sum, level) => sum + level.onHand, 0);
+      const nextReserved = refreshed.inventoryLevels.reduce((sum, level) => sum + level.reserved, 0);
+      return { id: refreshed.id, productId: refreshed.productId, title: refreshed.title, sku: refreshed.sku, inventory: { onHand: nextOnHand, reserved: nextReserved, available: nextOnHand - nextReserved, locations: refreshed.inventoryLevels } };
+    }, { isolationLevel: 'Serializable' });
+
+    return res.json({ data: result });
+  } catch (error) {
+    if (error.status && error.code) return sendError(res, error.status, error.code, error.message);
+    next(error);
+  }
+});
+
 
 
 // Update an existing product and record stock changes in the inventory ledger.
