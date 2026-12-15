@@ -87,6 +87,8 @@ const cartItemInclude = {
       slug: true,
       currency: true,
       status: true,
+      kind: true,
+      requiresShipping: true,
       allowReselling: true,
       business: {
         select: {
@@ -181,6 +183,8 @@ function serializeCartItem(item) {
       id: item.product.id,
       title: item.product.title,
       slug: item.product.slug,
+      kind: item.product.kind,
+      requiresShipping: item.product.requiresShipping,
       image: item.product.images[0] || null,
       originalSeller: {
         businessId: item.product.business.id,

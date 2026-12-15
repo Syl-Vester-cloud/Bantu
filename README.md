@@ -1,7 +1,7 @@
 # Bebantu 2.0 — standalone platform foundation
 
 **Release:** 2.0.0-alpha.1  
-**Status:** foundation scaffold; not production-ready and not connected to the live Bebantu site.
+**Status:** alpha implementation; checkout and store-pickup fulfilment code is included, but production validation and live-provider testing remain outstanding.
 
 Bebantu 2.0 is a new independent application. WordPress, WooCommerce and Dokan remain online as the legacy system during development and migration; this repository does not modify them.
 
@@ -9,7 +9,7 @@ Bebantu 2.0 is a new independent application. WordPress, WooCommerce and Dokan r
 
 - React 19 + Vite frontend
 - Node.js 20+ + Express 5 API (JavaScript / ES modules)
-- PostgreSQL 17 + Prisma 6 data layer
+- PostgreSQL 17 + Prisma 7.10.1 data layer
 - Redis 7 reserved for background jobs, cache and rate-limit coordination
 - Argon2id password hashing; opaque random session cookies with only SHA-256 token hashes stored in the database
 
@@ -61,11 +61,11 @@ apps/
    npm install
    ```
 
-5. Generate the database client and create the first local migration:
+5. Generate the database client and apply the migrations included in this repository:
 
    ```bash
    npm run db:generate
-   npm run db:migrate -- --name foundation_init
+   npm run db:deploy
    ```
 
 6. Start the API in one terminal:
@@ -96,17 +96,25 @@ Auth requests expect JSON. Browser requests use credentialed cookies. State-chan
 
 The schema establishes identity and session records, businesses and locations, products and images, reseller listings, orders and immutable order-item price snapshots, payments, shipments and shipment events, community posts/media/comments/reactions/connections, conversations/messages, notifications and a financial ledger.
 
-This is an initial domain model, not a completed commerce engine. Before money movement is enabled, we must add and test transactional stock reservation, payment webhook signature verification, idempotent order/payment state transitions, refund reversals, seller/reseller settlement rules, audit events, and authorization tests.
+The domain model is now connected to an initial checkout workflow with transactional stock reservations, signed/idempotent Lenco collection webhooks, payment status reconciliation, order snapshots, seller orders, and pending ledger allocations. Refund reversals, chargebacks, seller/reseller payouts, comprehensive audit coverage, and full authorization/integration testing remain outstanding.
 
 ## Important implementation notes
 
-- No real payment provider, courier, flight provider, email/SMS provider, file storage, or production hosting is connected yet.
+- Lenco mobile-money integration code is present, but credentials, webhook registration, sandbox acceptance tests and live activation are not included in the source archive. Courier integrations, flight providers, email/SMS delivery and production hosting are not connected.
 - Do not put real API keys in source control. Production secrets must be supplied through the deployment environment or a secrets manager.
 - The local Docker credentials are not production credentials.
 - Production deployment must use HTTPS, secure cookie settings, managed backups, monitoring, restore drills, and a documented incident process.
-- The current React page is only a starter shell; the feature screens are not implemented yet.
+- The frontend includes initial community, business, product, cart, checkout, customer order and seller fulfilment screens. Inventory management, reseller administration, earnings, refunds and several other modules remain incomplete.
 - The included automated test checks session token hashing only. It is not a production security certification.
 
 ## Legacy migration principle
 
 The live WordPress/WooCommerce site remains the source of truth until a separately tested migration and cutover. We will export data, map and reconcile records, test user identity and order history, and only then plan a controlled switch. Payment card data will not be copied from the legacy site.
+
+## Checkout and fulfilment implementation
+
+The source now includes the first connected checkout and seller fulfilment workflow. See [`docs/checkout-fulfilment.md`](docs/checkout-fulfilment.md) for the route list, Lenco setup, installation command and current limitations.
+
+To install the update in a local development copy, back up the database and run `bash scripts/finish-commerce-update.sh` from the project root. The command installs locked packages, generates Prisma Client, deploys pending migrations, checks API syntax, builds the web app and runs the API test suite.
+
+This workflow is not yet production-certified. Delivery pricing, tax rules, refund execution, chargeback handling, split payouts, withdrawals and live Lenco verification still require configuration and testing.

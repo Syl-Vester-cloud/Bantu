@@ -118,6 +118,26 @@ businessesRouter.get('/mine', requireAuth, async (req, res, next) => {
   }
 });
 
+// Publicly readable pickup options for an active business. Customer checkout cannot use the owner-only business endpoint.
+businessesRouter.get('/:businessId/pickup-locations', requireAuth, async (req, res, next) => {
+  try {
+    const business = await prisma.business.findFirst({
+      where: { id: req.params.businessId, status: 'ACTIVE' },
+      select: {
+        id: true,
+        name: true,
+        locations: {
+          where: { pickupEnabled: true },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, label: true, addressLine: true, city: true, region: true, countryCode: true, phone: true, openingHours: true }
+        }
+      }
+    });
+    if (!business) return sendError(res, 404, 'BUSINESS_NOT_FOUND', 'Business not found.');
+    return res.json({ data: business });
+  } catch (error) { next(error); }
+});
+
 // Retrieve one business and its store locations.
 businessesRouter.get('/:businessId', requireAuth, async (req, res, next) => {
   try {

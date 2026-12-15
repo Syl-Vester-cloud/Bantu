@@ -12,11 +12,20 @@ const schema = z.object({
   WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1),
   MEDIA_STORAGE_PATH: z.string().min(1).optional(),
+  LENCO_API_TOKEN: z.preprocess(value => value === '' ? undefined : value, z.string().min(1).optional()),
+  LENCO_BASE_URL: z.string().url().default('https://api.lenco.co/access/v2'),
+  LENCO_FEE_BEARER: z.enum(['merchant', 'customer']).default('merchant'),
+  PAYMENT_MODE: z.enum(['lenco', 'mock']).default('lenco'),
   SESSION_COOKIE_NAME: z.string().default('bebantu_session'),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30)
 });
 
 const parsed = schema.safeParse(process.env);
+
+if (parsed.success && parsed.data.PAYMENT_MODE === 'mock' && parsed.data.NODE_ENV === 'production') {
+  console.error('Invalid environment configuration: PAYMENT_MODE=mock is not allowed in production.');
+  process.exit(1);
+}
 
 if (!parsed.success) {
   console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);

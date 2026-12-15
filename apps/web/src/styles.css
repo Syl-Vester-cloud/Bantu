@@ -344,16 +344,60 @@ body {
   border-radius: 13px;
 }
 
+/* Native anchors provide consistent, dependable product navigation in Safari and Chrome. */
+.bb-product-image-link {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  line-height: 0;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bb-product-image-link:focus-visible,
+.bb-post-product-link:focus-visible {
+  outline: 3px solid var(--bb-coral);
+  outline-offset: 3px;
+}
+
 .bb-post-product {
   margin-top: 14px;
   padding: 14px;
   border-radius: 12px;
   background: var(--bb-warm);
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   color: var(--bb-navy);
   font-size: 13px;
+}
+
+.bb-post-product-link {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bb-post-product-link strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .bb-post-product span {
@@ -987,3 +1031,7 @@ body {
 .bb-cart-header-button:hover {
   background: #242424;
 }
+
+
+/* Customer order history shortcut in the account header. */
+.bb-orders-header-button{border:1px solid #383a3f;background:#151619;color:#eee;border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer}.bb-orders-header-button:hover{border-color:#b99a60;color:#e5c987}

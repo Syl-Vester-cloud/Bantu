@@ -7,6 +7,7 @@ import { rateLimit } from 'express-rate-limit';
 import {kingdomsRouter} from './routes/kingdoms.js';
 import { businessesRouter } from './routes/businesses.js';
 import { cartRouter } from './routes/cart.js';
+import { commerceRouter, lencoWebhookRouter } from './routes/commerce.js';
 
 
 import { env } from './config/env.js';
@@ -30,7 +31,10 @@ app.use(cors({
   credentials: true
 }));
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({
+  limit: '1mb',
+  verify(req, _res, buffer) { req.rawBody = Buffer.from(buffer); }
+}));
 app.use(cookieParser());
 
 app.use(sameOriginGuard);
@@ -85,6 +89,8 @@ app.use('/api/v1/kingdoms', kingdomsRouter);
 app.use('/api/v1/businesses', businessesRouter);
 app.use('/api/v1/products', productsRouter);
 app.use('/api/v1/cart', cartRouter);
+app.use('/api/v1/commerce', commerceRouter);
+app.use('/api/v1/webhooks', lencoWebhookRouter);
 
 // Not found handler
 app.use((_req, res) => {

@@ -7,6 +7,8 @@ import KingdomPage from './components/KingdomPage.jsx';
 import BusinessCenter from './components/BusinessCenter.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
 import CartPage from './components/CartPage.jsx';
+import CheckoutPage from './components/CheckoutPage.jsx';
+import OrdersPage from './components/OrdersPage.jsx';
 import './styles.css';
 import './components/AuthExperience.css';
 
@@ -46,6 +48,26 @@ function navigate(path) {
   window.history.pushState({}, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
   window.scrollTo(0, 0);
+}
+
+// Keep real href navigation for Safari, keyboard users and no-JS fallback,
+// while retaining the app's client-side navigation for ordinary same-tab clicks.
+function handleInternalNavigation(event) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+  ) return;
+
+  const anchor = event.currentTarget;
+  if (anchor.target && anchor.target !== '_self') return;
+  if (anchor.hasAttribute('download')) return;
+
+  const destination = new URL(anchor.href, window.location.href);
+  if (destination.origin !== window.location.origin) return;
+
+  event.preventDefault();
+  navigate(`${destination.pathname}${destination.search}${destination.hash}`);
 }
 
 function AuthScreen({ initialMode, onAuthenticated }) {
@@ -777,10 +799,10 @@ const displayMedia = media || (
       playsInline
     />
   ) : post.product ? (
-    <button
-      type="button"
+    <a
       className="bb-product-image-link"
-      onClick={() => onOpenProduct(post.product.id)}
+      href={`/products/${encodeURIComponent(post.product.id)}`}
+      onClick={handleInternalNavigation}
       aria-label={`View ${post.product.title}`}
     >
       <img
@@ -788,7 +810,7 @@ const displayMedia = media || (
         src={resolveApiMediaUrl(displayMedia.url)}
         alt={post.product.title}
       />
-    </button>
+    </a>
   ) : (
     <img
       className="bb-post-media"
@@ -799,14 +821,14 @@ const displayMedia = media || (
 )}
 
 {post.product && (
-  <button
-    type="button"
+  <a
     className="bb-post-product bb-post-product-link"
-    onClick={() => onOpenProduct(post.product.id)}
+    href={`/products/${encodeURIComponent(post.product.id)}`}
+    onClick={handleInternalNavigation}
   >
     <strong>{post.product.title}</strong>
     <span>View product →</span>
-  </button>
+  </a>
 )}
 
             <PostInteractions postId={post.id} />
@@ -938,6 +960,9 @@ useEffect(() => {
   const kingdomMatch = pathname.match(/^\/kingdoms\/([^/]+)\/?$/);
   const productMatch = pathname.match(/^\/products\/([^/]+)\/?$/);
   const cartPage = pathname === '/cart' || pathname === '/cart/';
+  const checkoutPage = pathname === '/checkout' || pathname === '/checkout/';
+  const ordersPage = pathname === '/orders' || pathname === '/orders/';
+  const orderMatch = pathname.match(/^\/orders\/([^/]+)\/?$/);
 
   if (authMode) {
     return <AuthScreen key={pathname} initialMode={authMode} onAuthenticated={handleAuthenticated} />;
@@ -1015,6 +1040,7 @@ useEffect(() => {
     </span>
   )}
 </button>
+            <button type="button" className="bb-orders-header-button" onClick={() => navigate('/orders')}>Orders</button>
             <span className="bb-account-name">{currentUser.displayName || currentUser.username}</span>
             <button className="bb-profile-button" type="button" onClick={() => navigate(`/members/${encodeURIComponent(currentUser.username)}`)}>
               <span className="bb-avatar bb-avatar-small">{(currentUser.displayName || currentUser.username || 'B').charAt(0).toUpperCase()}</span>
@@ -1049,7 +1075,11 @@ useEffect(() => {
         </aside>
 
         <section className="bb-home-content">
-         {cartPage ? (
+         {checkoutPage ? (
+  <CheckoutPage apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} onCartChange={setCartCount} />
+) : ordersPage || orderMatch ? (
+  <OrdersPage apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} orderId={orderMatch ? decodeURIComponent(orderMatch[1]) : null} onCartChange={setCartCount} />
+) : cartPage ? (
   <CartPage
     apiRequest={apiRequest}
     navigate={navigate}

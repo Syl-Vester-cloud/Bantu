@@ -41,3 +41,10 @@ For each paid product line, commission is 10% of the actual discounted customer-
 - Payment provider account model, marketplace payouts and compliance obligations.
 - Zambia courier partners and their actual API/contract availability.
 - Flight supplier commercial terms and ticketing/payment timing.
+
+
+## Checkout implementation status (December 2026)
+
+The current source implements the first Lenco mobile-money collection path, signed webhook verification, payment status re-query, transactional inventory reservations, order/seller-order creation, order item price/allocation snapshots, pending ledger allocations and store-pickup fulfilment. The documented 10% commission allocation is applied server-side.
+
+Shipping rates, tax jurisdiction rules, currency conversion, refund execution, chargebacks, marketplace split settlements, withdrawals, production hosting and operational audit/monitoring still require separate implementation and acceptance testing. Store pickup is the only fulfilment method enabled in customer checkout until delivery prices and operational partners are configured.

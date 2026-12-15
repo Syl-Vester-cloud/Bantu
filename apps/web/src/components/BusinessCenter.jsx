@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import './BusinessCenter.css';
 import StoreManager from './StoreManager';
 import ProductManager from './ProductManager';
+import BusinessOrders from './BusinessOrders';
 
 class StoreManagerErrorBoundary extends React.Component {
   constructor(props) {
@@ -127,7 +128,7 @@ export default function BusinessCenter({ apiRequest, navigate }) {
       setDescription('');
       setShowRegistration(false);
       setActiveSection('overview');
-      setMessage('Your business application has been submitted for manual approval.');
+      setMessage('Your business is active. You can now manage products and accept customer orders.');
     } catch (err) {
       setError(err.message || 'Unable to submit your application.');
     } finally {
@@ -417,6 +418,12 @@ export default function BusinessCenter({ apiRequest, navigate }) {
             <ProductManager
               selectedBusiness={selectedBusiness}
               apiRequest={apiRequest}
+            />
+          ) : activeSection === 'orders' || activeSection === 'fulfilment' ? (
+            <BusinessOrders
+              apiRequest={apiRequest}
+              business={selectedBusiness}
+              mode={activeSection}
             />
           ) : (
             <>

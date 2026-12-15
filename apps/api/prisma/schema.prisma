@@ -762,6 +762,18 @@ model Order {
   discountTotal   Decimal @default(0) @db.Decimal(14, 2)
   grandTotal      Decimal @db.Decimal(14, 2)
 
+  customerName  String? @db.VarChar(120)
+  customerPhone String? @db.VarChar(40)
+  customerEmail String? @db.VarChar(254)
+  customerNote  String? @db.VarChar(1000)
+  shippingAddressLine1 String? @db.VarChar(180)
+  shippingAddressLine2 String? @db.VarChar(180)
+  shippingCity String? @db.VarChar(100)
+  shippingRegion String? @db.VarChar(100)
+  shippingPostalCode String? @db.VarChar(30)
+  shippingCountryCode String? @db.VarChar(10)
+  checkoutKey   String? @unique @db.VarChar(180)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -819,9 +831,11 @@ model OrderItem {
   productId          String
   variantId          String
   resellerListingId  String?
+  sourceCartItemId   String? @db.VarChar(30)
   originalBusinessId String
 
   quantity Int
+  backorderedQuantity Int @default(0)
 
   // Historical product information.
   productTitleSnapshot   String  @db.VarChar(180)

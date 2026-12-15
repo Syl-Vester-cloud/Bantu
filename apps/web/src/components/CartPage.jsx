@@ -231,15 +231,20 @@ export default function CartPage({ apiRequest, navigate, currentUser, onCartChan
                 <span>Subtotal ({currency})</span><strong>{formatPrice(total, currency)}</strong>
               </div>
             ))}
-            <p className="bb-cart-summary-note">Shipping and any applicable taxes are calculated during checkout.</p>
+            <p className="bb-cart-summary-note">Shipping and tax amounts will remain blank until carrier and tax integrations are connected. Choose delivery or available pickup during checkout.</p>
             {currencyMismatch && (
               <p className="bb-cart-stock-warning">Your cart contains more than one currency. Checkout must be completed separately for each currency.</p>
             )}
             {unavailableItems.length > 0 && (
               <p className="bb-cart-stock-warning">Resolve unavailable or over-quantity items before checkout.</p>
             )}
-            <button type="button" className="bb-cart-checkout-button" disabled>
-              Checkout is coming next
+            <button
+              type="button"
+              className="bb-cart-checkout-button"
+              disabled={currencyMismatch || unavailableItems.length > 0 || items.length === 0}
+              onClick={() => navigate('/checkout')}
+            >
+              Continue to checkout
             </button>
             <p className="bb-cart-secure-note">Your cart is saved to your Bebantu account.</p>
           </aside>

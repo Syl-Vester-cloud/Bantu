@@ -2,6 +2,7 @@ import { env } from '../config/env.js';
 
 const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export function sameOriginGuard(req, res, next) {
+  if (req.path === '/api/v1/webhooks/lenco') return next();
   if (!unsafeMethods.has(req.method)) return next();
   const origin = req.get('origin');
   if (!origin || origin !== env.WEB_ORIGIN) {

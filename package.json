@@ -8,8 +8,8 @@
     "apps/web"
   ],
   "overrides": {
-  "effect": "3.22.1"
-},
+    "effect": "3.22.1"
+  },
   "engines": {
     "node": ">=20.0.0"
   },
@@ -18,7 +18,10 @@
     "dev:web": "npm --workspace apps/web run dev",
     "db:generate": "npm --workspace apps/api run db:generate",
     "db:migrate": "npm --workspace apps/api run db:migrate",
-    "test": "npm --workspace apps/api test"
+    "test": "npm --workspace apps/api test",
+    "db:deploy": "npm --workspace apps/api run db:deploy",
+    "build:web": "npm --workspace apps/web run build",
+    "check:api": "find apps/api/src -name \"*.js\" -exec node --check {} \\;"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

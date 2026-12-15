@@ -1,0 +1,39 @@
+BEBANTU 2.0 — CHECKOUT EXPERIENCE UPDATE
+
+IMPORTANT: This ZIP contains files relative to the Bebantu project root. Do not
+extract it into a separate update folder and run the installer there.
+
+INSTALL
+1. Stop the API and web development servers (Ctrl+C in each terminal).
+2. Open your existing project folder:
+   /Users/sylvester/Downloads/bebantu-2.0
+3. Extract the contents of this ZIP directly into that folder.
+   If asked, choose Replace/Overwrite for matching files.
+4. Open Terminal and run:
+   cd /Users/sylvester/Downloads/bebantu-2.0
+   bash scripts/apply-checkout-experience-fix.sh
+5. Start the API and web servers using your usual project commands.
+6. Open http://localhost:5173 and hard-refresh (Cmd+Shift+R).
+
+The installer checks that it is running from the actual Bebantu project root
+and that the existing .env and DATABASE_URL are present before it runs any
+commands. It does not include, replace, or edit .env. It applies the included
+Prisma migration, then runs the project's generate, API syntax, web build, and
+test commands. If a check fails, the script stops and reports the failed step.
+
+WHAT THIS UPDATE CHANGES
+- Shipping and Tax remain visible with blank amounts (—).
+- Delivery can be selected without inventing a shipping charge.
+- Delivery address is collected and stored as an order snapshot.
+- Store pickup is offered when the original seller has a pickup-enabled location.
+- The pickup-locations response is read from its actual API shape.
+- Pickup is optional; delivery remains available when no pickup location exists.
+- Mock payment flow and product-only simulated total are preserved.
+
+SCOPE LIMIT
+This is still a simulated shipping/tax checkout. It does not request live carrier
+quotes or calculate tax. Shipping and tax amounts are intentionally blank; the
+simulated checkout total is the product subtotal. Real carrier and tax
+integrations remain future work.
+
+Keep your existing .env and database. Do not run a database reset.
