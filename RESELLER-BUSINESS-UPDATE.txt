@@ -1,0 +1,58 @@
+BEBANTU 2.0 — RESELLER BUSINESS WORKFLOW UPDATE
+
+WHAT THIS UPDATE CONNECTS
+
+1. Each reseller listing is assigned to the exact active Business selected in Business Center.
+2. The authenticated owner remains the internal resellerId for permissions and ledger beneficiary records.
+3. Customers see the reseller business name, logo and storefront, not the owner's personal account.
+4. Business Center > Resellers now supports discovering eligible products, creating listings, editing resale prices/descriptions, pausing/reactivating listings and opening the public storefront.
+5. Public reseller storefronts are available at /resell/<listing-slug> and can add the reseller listing to the customer cart.
+6. Product posts and stories use the reseller business identity and link to the reseller storefront.
+7. Cart, checkout, customer order history and original seller order views carry the reseller business identity.
+8. New order lines snapshot the reseller business ID and name so historical orders keep the business identity used at purchase time.
+9. New reseller ledger entries are attributed to the exact reseller business as well as the owner account.
+10. Business Center > Earnings shows original seller and reseller earnings separately, grouped by currency.
+
+BUSINESS RULES ENFORCED
+
+- An active business is required to create or manage reseller listings.
+- The selected business must be owned by the signed-in user.
+- The original product and original seller business must be active.
+- The original seller must enable Allow reselling.
+- The selected product variant must be active and have stock, unless backorders or unmanaged stock are allowed.
+- A business cannot resell its own product through its own listing.
+- A resale price cannot be below the original variant price.
+- The listing uses the original product currency and inventory. Resellers do not hold or manage the original stock.
+- Fulfilment remains with the original seller business. Reseller earnings are credited to the reseller owner and attributed to the selected reseller business.
+
+DATABASE MIGRATION SAFETY
+
+The migration is additive. It adds nullable business references and indexes, replaces the old user-based listing uniqueness with business-based uniqueness, and pauses legacy ACTIVE reseller listings that have no explicit business mapping. It does not delete products, orders, listings, users, ledger entries or other records. Historical ledger entries are not assigned to a guessed business; they remain unassigned where the exact business cannot be determined from existing data.
+
+INSTALL ON YOUR MAC
+
+1. Keep a backup of the current project folder.
+2. Unzip this update into the existing project folder, allowing the included files to replace matching files. Do not replace your .env file.
+3. Open Terminal and run:
+
+   cd /Users/sylvester/Downloads/bebantu-2.0
+   npm install
+   npm run db:deploy
+   npm run db:generate
+   npm run check:api
+   npm run build:web
+
+4. Restart the API and web development servers.
+
+IMPORTANT
+
+- Do not run prisma migrate reset, db push --force-reset, or any database reset command.
+- The migration does not reset the database.
+- Prisma Client must be regenerated because the schema now includes reseller business relationships.
+- The payment-provider settlement/payout integration is not included; earnings are recorded in the ledger and payout scheduling remains pending provider approval.
+
+VALIDATION PERFORMED FOR THIS PACKAGE
+
+- All API JavaScript files passed node --check.
+- The existing API test suite passed (1 test).
+- A full Vite web build and Prisma schema/database validation could not be run in the build environment because npm dependency installation did not complete. Run the install commands above on the project machine before using the workflow.

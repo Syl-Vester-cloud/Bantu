@@ -214,6 +214,9 @@ const postInclude = {
       description: true,
       currency: true,
       status: true,
+      business: {
+        select: { id: true, name: true, slug: true, logoUrl: true, status: true }
+      },
       variants: {
         where: { isActive: true },
         orderBy: { isDefault: 'desc' },
@@ -271,6 +274,12 @@ function publicPost(post) {
           shortDescription: post.product.shortDescription,
           description: post.product.description,
           currency: post.product.currency,
+          business: post.product.business ? {
+            id: post.product.business.id,
+            name: post.product.business.name,
+            slug: post.product.business.slug,
+            logoUrl: post.product.business.logoUrl
+          } : null,
           variants: post.product.variants.map(variant => ({
             ...variant,
             price: variant.price.toString()
@@ -317,11 +326,16 @@ async function getAccessiblePost(postId, userId) {
   const post = await prisma.post.findFirst({
     where: {
       id: postId,
-      type: 'POST',
-      status: 'PUBLISHED'
+      status: 'PUBLISHED',
+      OR: [
+        { type: 'POST' },
+        { type: 'STORY', expiresAt: { gt: new Date() } }
+      ]
     },
     select: {
       id: true,
+      type: true,
+      expiresAt: true,
       authorId: true,
       audience: true,
       selectedViewers: {
