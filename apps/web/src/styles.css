@@ -1,12 +1,12 @@
 /* Bebantu 2.0 — Home application shell */
 
 :root {
-  --bb-navy: #17243a;
-  --bb-coral: #e87945;
-  --bb-warm: #f6f4f0;
-  --bb-charcoal: #263238;
-  --bb-muted: #7c858b;
-  --bb-border: #e9e7e2;
+  --bb-navy: #111111;
+  --bb-coral: #c79a61;
+  --bb-warm: #f7f7f5;
+  --bb-charcoal: #171717;
+  --bb-muted: #71717a;
+  --bb-border: #e6e6e3;
   --bb-white: #ffffff;
 }
 
@@ -660,7 +660,7 @@ body {
 
 @media (max-width: 700px) {
   .bb-mobile-nav {
-    background: rgba(23, 36, 58, 0.55) !important;
+    background: rgba(12, 12, 12, 0.78) !important;
     backdrop-filter: blur(25px) !important;
     -webkit-backdrop-filter: blur(25px) !important;
     border-top: 1px solid rgba(255, 255, 255, 0.25) !important;
@@ -672,7 +672,7 @@ body {
   }
 
   .bb-mobile-nav-item.active {
-    color: #E87945 !important;
+    color: #e0b77f !important;
   }
 }
 
@@ -1043,3 +1043,82 @@ body {
 .bb-post-product-main-link:focus-visible, .bb-post-store-attribution:focus-visible { outline: 3px solid var(--bb-coral); outline-offset: 3px; border-radius: 4px; }
 .bb-post-store-attribution { color: #666; font-size: 11px; text-decoration: none; }
 .bb-post-store-attribution:hover { text-decoration: underline; }
+
+/* Social feed search and accessible media viewer */
+.bb-feed-search{display:flex;align-items:center;gap:11px;margin:0 0 18px;padding:0 16px;min-height:48px;background:#fff;border:1px solid var(--bb-border);border-radius:15px;color:#78818a;box-shadow:0 5px 20px rgba(20,25,35,.035)}
+.bb-feed-search>span{font-size:25px;line-height:1}
+.bb-feed-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#20242b;font:inherit;font-size:14px}
+.bb-feed-search button{border:0;background:transparent;color:#737b84;font-size:23px;cursor:pointer}
+.bb-post-image-button{display:block;position:relative;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in;text-align:inherit;line-height:0;overflow:hidden;border-radius:13px;-webkit-tap-highlight-color:transparent}
+.bb-post-image-button .bb-post-media{transition:transform .25s ease}
+.bb-post-image-button:hover .bb-post-media{transform:scale(1.012)}
+.bb-image-expand-hint{position:absolute;right:12px;bottom:12px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.58);color:#fff;font-size:22px;line-height:1}
+.bb-image-viewer{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:54px 64px;background:rgba(5,7,11,.96);backdrop-filter:blur(12px)}
+.bb-image-viewer>img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none}
+.bb-image-viewer button{position:absolute;z-index:1;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;backdrop-filter:blur(8px)}
+.bb-image-viewer-close{top:20px;right:22px;width:44px;height:44px;font-size:30px}
+.bb-image-viewer-prev,.bb-image-viewer-next{top:50%;width:48px;height:48px;font-size:38px;transform:translateY(-50%)}
+.bb-image-viewer-prev{left:18px}.bb-image-viewer-next{right:18px}
+.bb-image-viewer-count{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;font-size:13px}
+@media(max-width:600px){.bb-image-viewer{padding:48px 12px}.bb-image-viewer-prev{left:8px}.bb-image-viewer-next{right:8px}.bb-image-viewer-prev,.bb-image-viewer-next{width:40px;height:40px}}
+
+/* Messaging and notification experience */
+.bb-center-page { width: 100%; max-width: 1040px; margin: 0 auto; padding: 28px 0 56px; }
+.bb-center-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:24px; }
+.bb-center-heading h1 { margin:5px 0 7px; font-size:clamp(2rem,4vw,2.8rem); letter-spacing:-.055em; }
+.bb-center-heading p:not(.bb-eyebrow) { margin:0; color:var(--muted,#777); }
+.bb-notification-heading-actions { display:flex; align-items:center; gap:12px; }
+.bb-unread-count { color:var(--muted,#777); font-size:.88rem; white-space:nowrap; }
+.bb-push-banner { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px 22px; margin-bottom:22px; border:1px solid var(--line,#e6e6e6); border-radius:18px; background:linear-gradient(120deg,rgba(0,0,0,.045),rgba(0,0,0,.012)); }
+.bb-push-banner strong { display:block; margin-bottom:5px; }
+.bb-push-banner p { margin:0; color:var(--muted,#777); font-size:.9rem; line-height:1.5; }
+.bb-primary-button,.bb-secondary-button,.bb-new-conversation button,.bb-chat-compose button,.bb-request-actions button { border:0; border-radius:999px; padding:11px 17px; font-weight:650; cursor:pointer; }
+.bb-primary-button,.bb-chat-compose button,.bb-request-actions button:first-of-type { color:#fff; background:#111; }
+.bb-secondary-button { color:inherit; background:var(--surface-soft,#f1f1f1); }
+.bb-primary-button:disabled,.bb-secondary-button:disabled,.bb-chat-compose button:disabled { opacity:.5; cursor:not-allowed; }
+.bb-notification-list { display:grid; gap:9px; }
+.bb-notification-item { width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:17px; border:1px solid var(--line,#e8e8e8); border-radius:16px; background:var(--surface,#fff); color:inherit; cursor:pointer; }
+.bb-notification-item.unread { background:rgba(0,0,0,.025); border-color:rgba(0,0,0,.16); }
+.bb-notification-icon { flex:0 0 42px; width:42px; height:42px; display:grid; place-items:center; border-radius:14px; background:#111; color:#fff; font-size:1.1rem; }
+.bb-notification-copy { min-width:0; display:grid; gap:4px; }
+.bb-notification-copy strong { font-size:.96rem; }
+.bb-notification-copy span { color:var(--muted,#777); font-size:.9rem; line-height:1.4; overflow-wrap:anywhere; }
+.bb-notification-copy small { color:var(--muted,#888); font-size:.75rem; }
+.bb-notification-dot { width:9px; height:9px; flex:0 0 9px; margin-left:auto; border-radius:50%; background:#111; }
+.bb-empty-state { min-height:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:28px; border:1px dashed var(--line,#ddd); border-radius:18px; text-align:center; color:var(--muted,#777); }
+.bb-empty-state strong { color:var(--text,#111); }
+.bb-inline-error { padding:12px 15px; margin:0 0 16px; border-radius:12px; color:#a32626; background:#fff0f0; }
+.bb-message-layout { min-height:540px; display:grid; grid-template-columns:minmax(260px, .8fr) minmax(0,1.6fr); border:1px solid var(--line,#e5e5e5); border-radius:20px; overflow:hidden; background:var(--surface,#fff); }
+.bb-conversation-panel { border-right:1px solid var(--line,#e5e5e5); padding:14px; }
+.bb-new-conversation { display:flex; gap:8px; margin-bottom:12px; }
+.bb-new-conversation input,.bb-chat-compose input { min-width:0; flex:1; padding:12px 14px; border:1px solid var(--line,#ddd); border-radius:999px; background:var(--surface,#fff); color:inherit; outline-offset:2px; }
+.bb-new-conversation button { color:#fff; background:#111; }
+.bb-conversation-row { width:100%; display:flex; align-items:center; gap:12px; padding:13px 10px; border:0; border-radius:13px; text-align:left; color:inherit; background:transparent; cursor:pointer; }
+.bb-conversation-row.selected,.bb-conversation-row:hover { background:var(--surface-soft,#f3f3f3); }
+.bb-conversation-row>span:last-child { min-width:0; display:grid; gap:4px; }
+.bb-conversation-row small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted,#777); }
+.bb-chat-panel { min-width:0; display:flex; flex-direction:column; }
+.bb-chat-heading { min-height:66px; display:flex; align-items:center; padding:14px 20px; border-bottom:1px solid var(--line,#e5e5e5); }
+.bb-chat-heading>div { display:grid; gap:3px; }
+.bb-chat-heading small { color:var(--muted,#777); }
+.bb-chat-messages { flex:1; min-height:360px; max-height:520px; overflow:auto; display:flex; flex-direction:column; align-items:flex-start; gap:11px; padding:20px; }
+.bb-chat-bubble { max-width:min(78%,520px); display:grid; gap:5px; padding:12px 15px; border-radius:16px 16px 16px 4px; background:var(--surface-soft,#f1f1f1); overflow-wrap:anywhere; }
+.bb-chat-bubble.mine { align-self:flex-end; color:#fff; background:#111; border-radius:16px 16px 4px 16px; }
+.bb-chat-bubble small { font-size:.68rem; opacity:.65; text-align:right; }
+.bb-chat-compose { display:flex; gap:10px; padding:14px; border-top:1px solid var(--line,#e5e5e5); }
+.bb-request-actions { display:grid; gap:12px; padding:24px; }
+.bb-request-actions p { margin:0; color:var(--muted,#777); }
+.bb-header-notification-button { position:relative; padding:9px 13px; border:1px solid var(--line,#ddd); border-radius:999px; background:transparent; color:inherit; cursor:pointer; }
+.bb-header-notification-button span { display:inline-grid; min-width:18px; height:18px; place-items:center; margin-left:6px; padding:0 4px; border-radius:999px; color:#fff; background:#111; font-size:.68rem; }
+@media(max-width:760px) { .bb-center-page { padding:20px 0 90px; } .bb-center-heading,.bb-push-banner { align-items:flex-start; flex-direction:column; } .bb-notification-heading-actions { width:100%; justify-content:space-between; } .bb-message-layout { grid-template-columns:1fr; min-height:600px; } .bb-conversation-panel { border-right:0; border-bottom:1px solid var(--line,#e5e5e5); max-height:230px; overflow:auto; } .bb-chat-messages { min-height:250px; } .bb-header-notification-button { display:none; } }
+
+.bb-new-conversation { flex-direction:column; }
+.bb-new-conversation input { width:100%; box-sizing:border-box; }
+.bb-new-conversation button { align-self:flex-end; }
+
+.bb-mobile-nav-icon { position:relative; }
+.bb-mobile-nav-count { position:absolute; top:-4px; right:-6px; min-width:15px; height:15px; padding:0 3px; display:grid; place-items:center; border-radius:999px; color:#fff; background:#c79a61; font-size:9px; line-height:1; font-weight:800; }
+
+/* Consistent compact icon actions for messages and notifications. */
+.bb-nav button:has(.bb-nav-icon-only){width:42px;height:42px;padding:9px;display:grid;place-items:center}.bb-nav-icon-only svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bb-icon-only-action{width:42px;height:42px;padding:9px!important;display:grid;place-items:center}.bb-icon-only-action svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bb-header-notification-button span{position:absolute;top:-5px;right:-5px;margin:0!important}
+@media(max-width:700px){.bb-nav button:has(.bb-nav-icon-only){display:none!important}}

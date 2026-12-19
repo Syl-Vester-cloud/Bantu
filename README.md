@@ -118,3 +118,16 @@ The source now includes the first connected checkout and seller fulfilment workf
 To install the update in a local development copy, back up the database and run `bash scripts/finish-commerce-update.sh` from the project root. The command installs locked packages, generates Prisma Client, deploys pending migrations, checks API syntax, builds the web app and runs the API test suite.
 
 This workflow is not yet production-certified. Delivery pricing, tax rules, refund execution, chargeback handling, split payouts, withdrawals and live Lenco verification still require configuration and testing.
+
+## Real-time messaging and push notifications
+
+The application now includes authenticated Socket.IO connections, REST messaging endpoints, persistent notification endpoints, Web Push subscription storage, and a service worker for notification clicks.
+
+1. Install dependencies with `npm install` (this updates `package-lock.json` for Socket.IO and Web Push).
+2. Copy `.env.example` to `.env` and retain your existing database credentials and payment configuration.
+3. Generate VAPID keys with `npx web-push generate-vapid-keys`, then set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in `.env`.
+4. Set `VAPID_SUBJECT` to a monitored contact address.
+5. Run `npm run db:deploy` to apply the push-subscription migration, then `npm run db:generate`.
+6. Start the API and web workspaces. Users can enable push alerts from the Notifications page after signing in.
+
+Push delivery requires HTTPS in production (localhost is allowed for development), user permission, and browser/device support. In-app real-time delivery uses the authenticated session cookie; REST endpoints remain the source of truth after reconnects.

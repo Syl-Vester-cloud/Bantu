@@ -94,6 +94,35 @@ businessesRouter.post('/', requireAuth, async (req, res, next) => {
   }
 });
 
+// Public business discovery. Only active businesses are discoverable.
+businessesRouter.get('/discover', async (req, res, next) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    const take = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 24, 1), 50);
+    const businesses = await prisma.business.findMany({
+      where: {
+        status: 'ACTIVE',
+        ...(search ? { name: { contains: search, mode: 'insensitive' } } : {})
+      },
+      orderBy: [{ createdAt: 'desc' }],
+      take,
+      select: {
+        id: true, name: true, slug: true, description: true,
+        logoUrl: true, coverUrl: true, createdAt: true,
+        owner: { select: { username: true, displayName: true } },
+        _count: { select: { products: { where: { status: 'ACTIVE' } } } }
+      }
+    });
+
+    return res.json({ data: businesses.map(({ owner, _count, ...business }) => ({
+      ...business, ownerUsername: owner?.username || null,
+      ownerDisplayName: owner?.displayName || null, productCount: _count.products
+    })) });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // List the signed-in member's businesses.
 businessesRouter.get('/mine', requireAuth, async (req, res, next) => {
   try {

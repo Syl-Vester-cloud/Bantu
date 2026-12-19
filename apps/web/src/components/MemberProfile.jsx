@@ -230,7 +230,11 @@ const selectedPrimaryKingdom =
           <span>@{profile.username}</span>
         </div>
 
-        {isOwner && <span className="bb-owner-label">Your profile</span>}
+        {isOwner ? <span className="bb-owner-label">Your profile</span> : currentUser && profile.username && (
+          <button className="bb-member-message-button" type="button" onClick={() => navigate(`/messages?to=${encodeURIComponent(profile.username)}`)} aria-label={`Message ${profile.displayName || profile.username}`} title="Message">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.9-4.5A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg>
+          </button>
+        )}
       </header>
 
       <section className="bb-profile-panel">

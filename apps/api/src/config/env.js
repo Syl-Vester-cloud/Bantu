@@ -17,7 +17,10 @@ const schema = z.object({
   LENCO_FEE_BEARER: z.enum(['merchant', 'customer']).default('merchant'),
   PAYMENT_MODE: z.enum(['lenco', 'mock']).default('lenco'),
   SESSION_COOKIE_NAME: z.string().default('bebantu_session'),
-  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30)
+  SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:notifications@bebantu.com')
 });
 
 const parsed = schema.safeParse(process.env);

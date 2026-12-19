@@ -1,6 +1,8 @@
 import express from 'express';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { prisma } from '../config/database.js';
+import { createNotification } from '../services/notifications.js';
+import { emitToUser } from '../services/realtime.js';
 import { env } from '../config/env.js';
 import { requireAuth } from '../middleware/require-auth.js';
 
@@ -171,6 +173,28 @@ async function releaseOrderReservations(tx, orderId, status = 'RELEASED') {
   }
 }
 
+async function notifyPaidOrderSellers(orderId) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, orderNumber: true, sellerOrders: { select: { sellerId: true, business: { select: { name: true } } } } }
+  });
+  if (!order) return;
+  for (const sellerOrder of order.sellerOrders) {
+    const existing = await prisma.notification.findFirst({
+      where: { userId: sellerOrder.sellerId, type: 'NEW_ORDER', payload: { path: ['orderId'], equals: order.id } },
+      select: { id: true }
+    });
+    if (!existing) {
+      await createNotification({
+        userId: sellerOrder.sellerId,
+        type: 'NEW_ORDER',
+        payload: { title: 'New customer order', body: `Order ${order.orderNumber} was paid for ${sellerOrder.business.name}.`, orderId: order.id, orderNumber: order.orderNumber, url: '/business' }
+      });
+      emitToUser(sellerOrder.sellerId, 'order:new', { orderId: order.id, orderNumber: order.orderNumber });
+    }
+  }
+}
+
 async function finalizeSuccessfulPayment(tx, payment, providerData) {
   const freshPayment = await tx.payment.findUnique({
     where: { id: payment.id },
@@ -331,6 +355,7 @@ async function processLencoEvent(event, payload) {
         data: { status: 'PROCESSED', processedAt: new Date() }
       });
     }, { isolationLevel: 'Serializable' });
+    if (event === 'collection.successful' && data.status === 'successful') await notifyPaidOrderSellers(payment.orderId);
   } catch (error) {
     if (isPrismaUnique(error)) return { duplicate: true };
     throw error;
@@ -642,6 +667,7 @@ commerceRouter.post('/checkout', async (req, res) => {
       await prisma.$transaction(async (tx) => {
         await finalizeSuccessfulPayment(tx, checkoutResult.payment, lencoResult.data);
       }, { isolationLevel: 'Serializable' });
+      await notifyPaidOrderSellers(checkoutResult.order.id);
     } else if (lencoStatus === 'failed') {
       await prisma.$transaction(async (tx) => {
         const changed = await tx.payment.updateMany({
@@ -751,6 +777,7 @@ commerceRouter.get('/orders/:orderId/payment-status', async (req, res) => {
     if (!response.ok || !result?.status || !result?.data) throw fail(502, 'PAYMENT_STATUS_UNAVAILABLE', 'Lenco payment status is temporarily unavailable.');
     if (result.data.status === 'successful') {
       await prisma.$transaction(async (tx) => finalizeSuccessfulPayment(tx, payment, result.data), { isolationLevel: 'Serializable' });
+      await notifyPaidOrderSellers(order.id);
     } else if (result.data.status === 'pending' || result.data.status === 'pay-offline') {
       await prisma.stockReservation.updateMany({
         where: { orderItem: { orderId: order.id }, status: 'ACTIVE' },
@@ -822,6 +849,7 @@ commerceRouter.post('/orders/:orderId/mock-payment', async (req, res) => {
         });
       }
     }, { isolationLevel: 'Serializable' });
+    if (result === 'success') await notifyPaidOrderSellers(order.id);
 
     const updated = await prisma.order.findUnique({
       where: { id: order.id },
@@ -1004,6 +1032,7 @@ export async function reconcilePendingLencoPayments() {
       if (!response.ok || !result?.status || !result?.data) continue;
       if (result.data.status === 'successful') {
         await prisma.$transaction(async (tx) => finalizeSuccessfulPayment(tx, payment, result.data), { isolationLevel: 'Serializable' });
+        await notifyPaidOrderSellers(payment.orderId);
       } else if (result.data.status === 'failed') {
         await prisma.$transaction(async (tx) => {
           const changed = await tx.payment.updateMany({ where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } }, data: { status: 'FAILED', providerPayload: result } });

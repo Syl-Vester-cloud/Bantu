@@ -478,7 +478,7 @@ export default function ProductDetails({
                 <button className="bb-resell-submit" type="submit" disabled={resellLoading || !resellBusinessId || Number(resellPrice) < Number(selectedVariant?.price)}>{resellLoading ? 'Saving…' : 'Save Reseller Listing'}</button>
               </>
             ) : (
-              <div className="bb-resell-no-business"><p>You need an active business before you can resell products.</p><button type="button" onClick={() => navigate('/business')}>Go to Business Center</button></div>
+              <div className="bb-resell-no-business"><p>You need an active business before you can resell products.</p><button type="button" onClick={() => navigate('/business-center')}>Go to Business Center</button></div>
             )}
           </form>
         </div>

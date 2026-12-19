@@ -301,3 +301,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+.bb-member-message-button{margin-left:auto;width:44px;height:44px;flex:none;border:1px solid var(--bb-border,#ddd);border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;cursor:pointer}.bb-member-message-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bb-member-message-button:hover{background:#333}

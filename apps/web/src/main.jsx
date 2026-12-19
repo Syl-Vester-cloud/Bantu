@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import { createRoot } from 'react-dom/client';
 import StoryGallery from './components/StoryGallery.jsx';
 import PublishComposer from './components/PublishComposer.jsx';
 import MemberProfile from './components/MemberProfile.jsx';
 import KingdomPage from './components/KingdomPage.jsx';
 import BusinessCenter from './components/BusinessCenter.jsx';
+import BusinessDiscovery from './components/BusinessDiscovery.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
 import BusinessStorefront from './components/BusinessStorefront.jsx';
 import CartPage from './components/CartPage.jsx';
 import CheckoutPage from './components/CheckoutPage.jsx';
 import OrdersPage from './components/OrdersPage.jsx';
+import MessagingCenter from './components/MessagingCenter.jsx';
+import NotificationCenter from './components/NotificationCenter.jsx';
 import './styles.css';
 import './components/AuthExperience.css';
 
@@ -644,6 +648,20 @@ function HomeFeed({ currentUser, onSignIn, onEditPost, refreshKey, onOpenProduct
   const [loading, setLoading] = useState(Boolean(currentUser));
   const [error, setError] = useState('');
   const [openMenuPostId, setOpenMenuPostId] = useState(null);
+  const [feedSearch, setFeedSearch] = useState('');
+  const [imageViewer, setImageViewer] = useState(null);
+
+  useEffect(() => {
+    if (!imageViewer) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setImageViewer(null);
+      if (event.key === 'ArrowRight') setImageViewer(current => current ? { ...current, index: (current.index + 1) % current.images.length } : current);
+      if (event.key === 'ArrowLeft') setImageViewer(current => current ? { ...current, index: (current.index - 1 + current.images.length) % current.images.length } : current);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = ''; };
+  }, [imageViewer]);
 
   useEffect(() => {
     let cancelled = false;
@@ -708,6 +726,14 @@ function HomeFeed({ currentUser, onSignIn, onEditPost, refreshKey, onOpenProduct
   if (loading) return <div className="bb-feed-message">Loading your community…</div>;
   if (error) return <div className="bb-feed-message">{error}</div>;
 
+  const normalizedSearch = feedSearch.trim().toLowerCase();
+  const visiblePosts = normalizedSearch ? posts.filter(post => {
+    const author = post.author || {};
+    const business = post.resellerListing?.business || post.product?.business || {};
+    return [post.body, author.displayName, author.username, business.name, post.product?.title]
+      .filter(Boolean).some(value => String(value).toLowerCase().includes(normalizedSearch));
+  }) : posts;
+
   if (!posts.length) {
     return (
       <div className="bb-empty-feed">
@@ -719,12 +745,21 @@ function HomeFeed({ currentUser, onSignIn, onEditPost, refreshKey, onOpenProduct
   }
 
   return (
-    <div className="bb-post-list">
-      {posts.map(post => {
+    <>
+    <div className="bb-feed-search">
+      <span aria-hidden="true">⌕</span>
+      <input type="search" value={feedSearch} onChange={event => setFeedSearch(event.target.value)} placeholder="Search posts, people, businesses, products…" aria-label="Search your feed" />
+      {feedSearch && <button type="button" onClick={() => setFeedSearch('')} aria-label="Clear search">×</button>}
+    </div>
+    {!visiblePosts.length ? <div className="bb-feed-message">No posts match “{feedSearch}”. Try another search.</div> : <div className="bb-post-list">
+      {visiblePosts.map(post => {
         const author = post.author || {};
         const resellerBusiness = post.resellerListing?.business || null;
         const name = resellerBusiness?.name || author.displayName || author.username || 'Bebantu member';
         const media = post.media?.[0];
+        const postImages = (post.media || []).filter(
+          item => item?.url && item.mediaType !== 'VIDEO'
+        );
 const productImage = post.product?.images?.[0];
 
 const displayMedia = media || (
@@ -793,34 +828,15 @@ const displayMedia = media || (
             {post.body && <p className="bb-post-body">{post.body}</p>}
 
            {displayMedia?.url && (
-  displayMedia.mediaType === 'VIDEO' ? (
-    <video
-      className="bb-post-media"
-      src={resolveApiMediaUrl(displayMedia.url)}
-      controls
-      playsInline
-    />
-  ) : post.product ? (
-    <a
-      className="bb-product-image-link"
-      href={`/products/${encodeURIComponent(post.product.id)}${post.resellerListing?.id ? `?resellerListingId=${encodeURIComponent(post.resellerListing.id)}` : ''}`}
-      onClick={handleInternalNavigation}
-      aria-label={`View ${post.product.title}`}
-    >
-      <img
-        className="bb-post-media"
-        src={resolveApiMediaUrl(displayMedia.url)}
-        alt={post.product.title}
-      />
-    </a>
-  ) : (
-    <img
-      className="bb-post-media"
-      src={resolveApiMediaUrl(displayMedia.url)}
-      alt="Post"
-    />
-  )
-)}
+            displayMedia.mediaType === 'VIDEO' ? (
+              <video className="bb-post-media" src={resolveApiMediaUrl(displayMedia.url)} controls playsInline />
+            ) : (
+              <button type="button" className="bb-post-image-button" onClick={() => setImageViewer({ images: postImages.length ? postImages.map(item => ({ url: item.url, alt: post.product?.title || 'Post image' })) : [{ url: displayMedia.url, alt: post.product?.title || 'Post image' }], index: 0 })} aria-label="Open image viewer">
+                <img className="bb-post-media" src={resolveApiMediaUrl(displayMedia.url)} alt={post.product?.title || 'Post image'} loading="lazy" />
+                <span className="bb-image-expand-hint" aria-hidden="true">⤢</span>
+              </button>
+            )
+          )}
 
 {post.product && (
   <div className="bb-post-product bb-post-product-link">
@@ -844,7 +860,16 @@ const displayMedia = media || (
           </article>
         );
       })}
-    </div>
+    </div>}
+    {imageViewer && (
+      <div className="bb-image-viewer" role="dialog" aria-modal="true" aria-label="Image viewer" onMouseDown={event => { if (event.target === event.currentTarget) setImageViewer(null); }}>
+        <button type="button" className="bb-image-viewer-close" onClick={() => setImageViewer(null)} aria-label="Close image viewer">×</button>
+        {imageViewer.images.length > 1 && <button type="button" className="bb-image-viewer-prev" onClick={() => setImageViewer(current => ({ ...current, index: (current.index - 1 + current.images.length) % current.images.length }))} aria-label="Previous image">‹</button>}
+        <img src={resolveApiMediaUrl(imageViewer.images[imageViewer.index].url)} alt={imageViewer.images[imageViewer.index].alt} />
+        {imageViewer.images.length > 1 && <><button type="button" className="bb-image-viewer-next" onClick={() => setImageViewer(current => ({ ...current, index: (current.index + 1) % current.images.length }))} aria-label="Next image">›</button><span className="bb-image-viewer-count">{imageViewer.index + 1} / {imageViewer.images.length}</span></>}
+      </div>
+    )}
+    </>
   );
 }
 
@@ -859,17 +884,19 @@ function NavIcon({ name }) {
     explore: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2.3 4.7-4.7 2.3 2.3-4.7 4.7-2.3Z" /></>,
     create: <><circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" /></>,
     messages: <><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.9-4.5A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z" /></>,
+    notifications: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" /><path d="M10 21h4" /></>,
     business: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01" /></>,
   };
   return <svg {...common}>{paths[name]}</svg>;
 }
 
-function MobileNavigation({ activeNav, onNavigate }) {
+function MobileNavigation({ activeNav, onNavigate, unreadCount = 0 }) {
   const items = [
     { label: 'Home', icon: 'home' },
     { label: 'Explore', icon: 'explore' },
     { label: 'Create', icon: 'create', featured: true },
     { label: 'Messages', icon: 'messages' },
+    { label: 'Notifications', icon: 'notifications' },
     { label: 'Business', icon: 'business' },
   ];
   return (
@@ -879,8 +906,8 @@ function MobileNavigation({ activeNav, onNavigate }) {
           className={['bb-mobile-nav-item', activeNav === item.label ? 'active' : '', item.featured ? 'featured' : ''].filter(Boolean).join(' ')}
           onClick={() => onNavigate(item.label)} aria-label={item.label}
           aria-current={activeNav === item.label ? 'page' : undefined}>
-          <span className="bb-mobile-nav-icon"><NavIcon name={item.icon} /></span>
-          <span>{item.label}</span>
+          <span className="bb-mobile-nav-icon"><NavIcon name={item.icon} />{item.label === 'Notifications' && unreadCount > 0 && <span className="bb-mobile-nav-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}</span>
+          {!['Messages', 'Notifications'].includes(item.label) && <span>{item.label}</span>}
         </button>
       ))}
     </nav>
@@ -898,6 +925,7 @@ function App() {
   const [feedRefreshKey, setFeedRefreshKey] = useState(0);
   const [storyRefreshKey, setStoryRefreshKey] = useState(0);
   const [cartCount, setCartCount] = useState(0);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   useEffect(() => {
     const handlePopState = () => setPathname(window.location.pathname);
@@ -919,6 +947,29 @@ function App() {
       });
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (!currentUser) { setUnreadNotifications(0); return undefined; }
+    let active = true;
+    apiRequest('/api/v1/notifications?limit=1').then((result) => {
+      if (active) setUnreadNotifications(result?.data?.unreadCount || 0);
+    }).catch(() => {});
+    const refreshUnread = () => apiRequest('/api/v1/notifications?limit=1').then((result) => {
+      if (active) setUnreadNotifications(result?.data?.unreadCount || 0);
+    }).catch(() => {});
+    const socket = io(API_URL, { withCredentials: true, transports: ['websocket', 'polling'] });
+    socket.on('connect', () => {
+      refreshUnread();
+      window.dispatchEvent(new Event('bebantu:notification'));
+      window.dispatchEvent(new CustomEvent('bebantu:message', { detail: {} }));
+    });
+    socket.on('notification:new', () => { setUnreadNotifications((count) => count + 1); window.dispatchEvent(new Event('bebantu:notification')); });
+    socket.on('message:new', (event) => window.dispatchEvent(new CustomEvent('bebantu:message', { detail: event })));
+    socket.on('message:request', () => window.dispatchEvent(new Event('bebantu:notification')));
+    window.addEventListener('bebantu:notification-read', refreshUnread);
+    return () => { active = false; window.removeEventListener('bebantu:notification-read', refreshUnread); socket.disconnect(); };
+  }, [currentUser]);
+
 useEffect(() => {
   let cancelled = false;
 
@@ -964,14 +1015,26 @@ useEffect(() => {
     '/reset-password': 'reset',
   };
   const authMode = authModes[pathname];
+  useEffect(() => {
+    if (pathname === '/messages') setActiveNav('Messages');
+    else if (pathname === '/notifications') setActiveNav('Notifications');
+    else if (pathname === '/business' || pathname === '/business/' || pathname === '/business-center' || pathname === '/business-center/') setActiveNav('Business');
+    else if (pathname === '/') setActiveNav('Home');
+  }, [pathname]);
+  useEffect(() => {
+    if (!authLoading && !currentUser && ['/messages', '/notifications', '/business-center'].includes(pathname)) navigate('/login');
+  }, [authLoading, currentUser, pathname]);
   const memberProfileMatch = pathname.match(/^\/members\/([A-Za-z0-9_]+)\/?$/);
   const businessPage = pathname === '/business' || pathname === '/business/';
+  const businessCenterPage = pathname === '/business-center' || pathname === '/business-center/';
   const storeMatch = pathname.match(/^\/stores\/([^/]+)\/?$/);
   const kingdomMatch = pathname.match(/^\/kingdoms\/([^/]+)\/?$/);
   const productMatch = pathname.match(/^\/products\/([^/]+)\/?$/);
   const cartPage = pathname === '/cart' || pathname === '/cart/';
   const checkoutPage = pathname === '/checkout' || pathname === '/checkout/';
   const ordersPage = pathname === '/orders' || pathname === '/orders/';
+  const messagesPage = pathname === '/messages' || pathname === '/messages/';
+  const notificationsPage = pathname === '/notifications' || pathname === '/notifications/';
   const orderMatch = pathname.match(/^\/orders\/([^/]+)\/?$/);
 
   if (authMode) {
@@ -982,14 +1045,9 @@ useEffect(() => {
     return <main className="bb-app bb-app-loading"><div className="bb-loading-mark">B</div><p>Preparing your Bebantu experience…</p></main>;
   }
 
-  const navigation = ['Home', 'Explore', 'Create', 'Messages', 'Notifications'];
+  const navigation = ['Home', 'Explore', 'Create', 'Business', 'Messages'];
   const handleNavigation = (item) => {
   if (item === 'Business') {
-    if (!currentUser) {
-      navigate('/login');
-      return;
-    }
-
     setActiveNav('Business');
     navigate('/business');
     return;
@@ -1007,6 +1065,13 @@ useEffect(() => {
     return;
   }
 
+  if (item === 'Messages' || item === 'Notifications') {
+    if (!currentUser) { navigate('/login'); return; }
+    setActiveNav(item);
+    navigate(item === 'Messages' ? '/messages' : '/notifications');
+    return;
+  }
+
   setActiveNav(item);
 
   if (!currentUser && item !== 'Home' && item !== 'Explore') {
@@ -1021,7 +1086,7 @@ useEffect(() => {
         </a>
         <nav className="bb-nav" aria-label="Main navigation">
           {navigation.map((item) => (
-            <button key={item} className={[activeNav === item ? 'active' : '', item === 'Create' ? 'bb-nav-create' : ''].filter(Boolean).join(' ')} onClick={() => handleNavigation(item)} type="button">{item === 'Create' ? '+ Create' : item}</button>
+            <button key={item} className={[activeNav === item ? 'active' : '', item === 'Create' ? 'bb-nav-create' : ''].filter(Boolean).join(' ')} onClick={() => handleNavigation(item)} type="button">{item === 'Create' ? '+ Create' : ['Messages', 'Notifications'].includes(item) ? <span className="bb-nav-icon-only" title={item}><NavIcon name={item.toLowerCase()} /></span> : item === 'Business' ? <><NavIcon name="business" /> <span>Business</span></> : item}</button>
           ))}
         </nav>
         {currentUser ? (
@@ -1050,6 +1115,7 @@ useEffect(() => {
     </span>
   )}
 </button>
+            <button type="button" className="bb-header-notification-button bb-icon-only-action" onClick={() => { setActiveNav('Notifications'); navigate('/notifications'); }} aria-label={`Notifications, ${unreadNotifications} unread`} title="Notifications"><NavIcon name="notifications" />{unreadNotifications > 0 && <span>{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
             <button type="button" className="bb-orders-header-button" onClick={() => navigate('/orders')}>Orders</button>
             <span className="bb-account-name">{currentUser.displayName || currentUser.username}</span>
             <button className="bb-profile-button" type="button" onClick={() => navigate(`/members/${encodeURIComponent(currentUser.username)}`)}>
@@ -1075,7 +1141,7 @@ useEffect(() => {
           <button className="bb-sidebar-link selected" type="button" onClick={() => { setActiveNav('Home'); navigate('/'); }}>⌂ <span>Home</span></button>
           <button className="bb-sidebar-link" type="button" onClick={() => handleNavigation('Explore')}>◎ <span>My community</span></button>
           <button className="bb-sidebar-link" type="button" onClick={() => handleNavigation('Create')}>＋ <span>Create a post</span></button>
-        <button className="bb-sidebar-link" type="button"  onClick={() => handleNavigation('Business')}>▣ <span>My business</span>
+        <button className="bb-sidebar-link" type="button"  onClick={() => { if (!currentUser) navigate('/login'); else navigate('/business-center'); }}>▣ <span>My business</span>
 </button>
           <button className="bb-sidebar-link" type="button" onClick={() => setActiveNav('Explore')}>◇ <span>Marketplace</span></button>
           <div className="bb-sidebar-note">
@@ -1085,7 +1151,15 @@ useEffect(() => {
         </aside>
 
         <section className="bb-home-content">
-         {checkoutPage ? (
+         {businessPage ? (
+  <BusinessDiscovery apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} />
+) : businessCenterPage ? (
+  <BusinessCenter apiRequest={apiRequest} navigate={navigate} />
+) : messagesPage ? (
+  <MessagingCenter apiRequest={apiRequest} currentUser={currentUser} />
+) : notificationsPage ? (
+  <NotificationCenter apiRequest={apiRequest} navigate={navigate} />
+) : checkoutPage ? (
   <CheckoutPage apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} onCartChange={setCartCount} />
 ) : ordersPage || orderMatch ? (
   <OrdersPage apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} orderId={orderMatch ? decodeURIComponent(orderMatch[1]) : null} onCartChange={setCartCount} />
@@ -1103,8 +1177,6 @@ useEffect(() => {
   navigate={navigate}
   currentUser={currentUser}
 />
-) : businessPage ? (
-  <BusinessCenter apiRequest={apiRequest} navigate={navigate} />
 ) : storeMatch ? (
   <BusinessStorefront slug={decodeURIComponent(storeMatch[1])} apiRequest={apiRequest} navigate={navigate} />
 ) : kingdomMatch ? (
@@ -1177,7 +1249,7 @@ useEffect(() => {
         </aside>
       </div>
 
-      <MobileNavigation activeNav={activeNav} onNavigate={handleNavigation} />
+      <MobileNavigation activeNav={activeNav} onNavigate={handleNavigation} unreadCount={unreadNotifications} />
       {composerOpen && currentUser && (
         <PublishComposer
           initialType={composerType}

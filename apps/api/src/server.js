@@ -3,6 +3,7 @@ import { app } from './app.js';
 import { env } from './config/env.js';
 import { prisma } from './config/database.js';
 import { reconcilePendingLencoPayments } from './routes/commerce.js';
+import { attachRealtime, closeRealtime } from './services/realtime.js';
 
 let server;
 let shuttingDown = false;
@@ -17,6 +18,8 @@ async function startServer() {
       `Bebantu API listening on http://localhost:${env.API_PORT}`
     );
   });
+
+  attachRealtime(server);
 
   paymentReconciliationTimer = setInterval(() => {
     reconcilePendingLencoPayments().catch(error => console.error('Payment reconciliation failed:', error));
@@ -46,14 +49,7 @@ async function shutdown(signal) {
 
   try {
     if (paymentReconciliationTimer) clearInterval(paymentReconciliationTimer);
-    if (server) {
-      await new Promise((resolve, reject) => {
-        server.close((error) => {
-          if (error) reject(error);
-          else resolve();
-        });
-      });
-    }
+    if (server) await closeRealtime();
 
     await prisma.$disconnect();
 
