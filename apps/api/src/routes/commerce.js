@@ -292,6 +292,7 @@ async function notifyPaidOrderSellers(orderId) {
 }
 
 async function finalizeSuccessfulPayment(tx, payment, providerData) {
+  console.log("webook called and paymet sucessfull..")
   const freshPayment = await tx.payment.findUnique({
     where: { id: payment.id },
     include: {
@@ -460,20 +461,42 @@ async function processLencoEvent(event, payload) {
 }
 
 async function processLipilaWebhook(payload, webhookId) {
-  const reference = payload?.referenceId;
+  const event = String(payload?.event || '').toLowerCase();
+  const data = payload?.data;
+
+  const supportedEvents = [
+    'deposit.initiated',
+    'deposit.accepted',
+    'deposit.callback_received',
+    'deposit.completed',
+    'deposit.failed'
+  ];
+
+  if (!supportedEvents.includes(event)) {
+    return { ignored: true };
+  }
+
+  const reference = data?.reference;
   if (!reference) return { ignored: true };
 
   const payment = await prisma.payment.findFirst({
-    where: { provider: 'LIPILA', providerRef: String(reference) }
+    where: {
+      provider: 'LIPILA',
+      providerRef: String(reference)
+    }
   });
+
   if (!payment) return { ignored: true };
 
-  const status = String(payload.status || '').toLowerCase();
   const eventId = String(webhookId).slice(0, 180);
-  const eventType = `collection.${status || 'unknown'}`.slice(0, 100);
+  if (!eventId) return { ignored: true };
+
   const providerData = {
-    ...payload,
-    currency: String(payload.currency || '').toUpperCase()
+    ...data,
+    event,
+    reference: String(reference),
+    amount: String(data.amount),
+    currency: String(data.currency || '').toUpperCase()
   };
 
   try {
@@ -483,34 +506,57 @@ async function processLipilaWebhook(payload, webhookId) {
           paymentId: payment.id,
           provider: 'LIPILA',
           providerEventId: eventId,
-          eventType,
+          eventType: event,
           payload,
           status: 'RECEIVED'
         }
       });
 
-      if (status === 'successful' || status === 'success') {
+      if (event === 'deposit.completed') {
         await finalizeSuccessfulPayment(tx, payment, providerData);
-      } else if (status === 'failed') {
+      } else if (event === 'deposit.failed') {
         const changed = await tx.payment.updateMany({
-          where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } },
-          data: { status: 'FAILED', providerPayload: payload }
+          where: {
+            id: payment.id,
+            status: { in: ['CREATED', 'PENDING'] }
+          },
+          data: {
+            status: 'FAILED',
+            providerPayload: payload
+          }
         });
+
         if (changed.count) {
           await tx.order.updateMany({
-            where: { id: payment.orderId, status: 'PENDING_PAYMENT' },
+            where: {
+              id: payment.orderId,
+              status: 'PENDING_PAYMENT'
+            },
             data: { status: 'CANCELLED' }
           });
+
           await releaseOrderReservations(tx, payment.orderId);
         }
-      } else if (status === 'pending' || status === 'pay-offline') {
+      } else {
         await tx.payment.updateMany({
-          where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } },
-          data: { status: 'PENDING', providerPayload: payload }
+          where: {
+            id: payment.id,
+            status: { in: ['CREATED', 'PENDING'] }
+          },
+          data: {
+            status: 'PENDING',
+            providerPayload: payload
+          }
         });
+
         await tx.stockReservation.updateMany({
-          where: { orderItem: { orderId: payment.orderId }, status: 'ACTIVE' },
-          data: { expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000) }
+          where: {
+            orderItem: { orderId: payment.orderId },
+            status: 'ACTIVE'
+          },
+          data: {
+            expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000)
+          }
         });
       }
 
@@ -521,11 +567,14 @@ async function processLipilaWebhook(payload, webhookId) {
             providerEventId: eventId
           }
         },
-        data: { status: 'PROCESSED', processedAt: new Date() }
+        data: {
+          status: 'PROCESSED',
+          processedAt: new Date()
+        }
       });
     }, { isolationLevel: 'Serializable' });
 
-    if (status === 'successful' || status === 'success') {
+    if (event === 'deposit.completed') {
       await notifyPaidOrderSellers(payment.orderId);
     }
   } catch (error) {
@@ -897,9 +946,10 @@ const paymentConfig = paymentProvider === 'LENCO'
     }
 
     const successfulStatuses = paymentProvider === 'LIPILA'
-  ? ['accepted', 'successful', 'success']
+  ? []
   : ['successful'];
-    const pendingStatuses = ['pending', 'pay-offline'];
+
+const pendingStatuses = ['pending', 'pay-offline', 'accepted'];
 
     if (successfulStatuses.includes(providerStatus)) {
       const normalizedProviderData = {
@@ -1064,7 +1114,7 @@ commerceRouter.get('/orders/:orderId/payment-status', async (req, res) => {
       }
 
       const response = await fetch(
-        `${env.LIPILA_BASE_URL}/api/v1/collections/check-status?referenceId=${encodeURIComponent(payment.providerRef)}`,
+        `${env.LIPILA_BASE_URL}/api/v1/payments/${encodeURIComponent(payment.providerRef)}/`,
         {
           headers: {
             'x-api-key': env.LIPILA_API_KEY,
@@ -1084,24 +1134,36 @@ commerceRouter.get('/orders/:orderId/payment-status', async (req, res) => {
         ...result,
         ...(result.data && typeof result.data === 'object' ? result.data : {})
       };
-      providerData.currency = String(providerData.currency || '').toUpperCase();
+     providerData.currency = String(providerData.currency || payment.currency).toUpperCase();
     } else {
       throw fail(400, 'UNSUPPORTED_PAYMENT_PROVIDER', 'This payment provider is not supported.');
     }
 
     const providerStatus = String(providerData.status || '').toLowerCase();
 
-    if (providerStatus === 'successful' || providerStatus === 'success') {
+   if ( payment.provider === 'LIPILA' ? (   providerStatus === 'completed' ||
+        String(result?.event || '').toLowerCase() === 'deposit.completed'
+      )
+    : ['successful', 'success'].includes(providerStatus)
+) {
       await prisma.$transaction(
         async (tx) => finalizeSuccessfulPayment(tx, payment, providerData),
         { isolationLevel: 'Serializable' }
       );
 
       await notifyPaidOrderSellers(order.id);
-    } else if (
-      providerStatus === 'pending' ||
-      providerStatus === 'pay-offline'
-    ) {
+    }  else if (
+  payment.provider === 'LIPILA'
+    ? (
+        ['initiated', 'accepted', 'callback_received', 'pending'].includes(providerStatus) ||
+        [
+          'deposit.initiated',
+          'deposit.accepted',
+          'deposit.callback_received'
+        ].includes(String(result?.event || '').toLowerCase())
+      )
+    : ['pending', 'pay-offline'].includes(providerStatus)
+) {
       await prisma.stockReservation.updateMany({
         where: {
           orderItem: { orderId: order.id },
@@ -1122,7 +1184,14 @@ commerceRouter.get('/orders/:orderId/payment-status', async (req, res) => {
           providerPayload: result
         }
       });
-    } else if (providerStatus === 'failed') {
+    }  else if (
+  payment.provider === 'LIPILA'
+    ? (
+        providerStatus === 'failed' ||
+        String(result?.event || '').toLowerCase() === 'deposit.failed'
+      )
+    : providerStatus === 'failed'
+) {
       await prisma.$transaction(async (tx) => {
         const changed = await tx.payment.updateMany({
           where: {
@@ -1360,7 +1429,7 @@ export async function reconcilePendingLencoPayments() {
         );
       } else {
         response = await fetch(
-          `${env.LIPILA_BASE_URL}/api/v1/collections/check-status?referenceId=${encodeURIComponent(payment.providerRef)}`,
+          `${env.LIPILA_BASE_URL}/api/v1/payments/${encodeURIComponent(payment.providerRef)}/`,
           {
             headers: {
               'x-api-key': env.LIPILA_API_KEY,
@@ -1383,11 +1452,17 @@ export async function reconcilePendingLencoPayments() {
           };
       const status = String(providerData.status || '').toLowerCase();
       const normalizedData = {
-        ...providerData,
-        currency: String(providerData.currency || '').toUpperCase()
-      };
+  ...providerData,
+  currency: String(
+    providerData.currency || payment.currency
+  ).toUpperCase()
+};
 
-      if (status === 'successful' || status === 'success') {
+     if (
+  payment.provider === 'LIPILA'
+    ? status === 'completed'
+    : ['successful', 'success'].includes(status)
+) {
         await prisma.$transaction(
           async (tx) => finalizeSuccessfulPayment(tx, payment, normalizedData),
           { isolationLevel: 'Serializable' }
@@ -1507,11 +1582,13 @@ lencoWebhookRouter.post('/lipila', async (req, res) => {
       return res.status(400).json({ error: 'Invalid webhook payload.' });
     }
 
-    if (payload.type && String(payload.type).toLowerCase() !== 'collection') {
-      return res.sendStatus(200);
-    }
+  const event = String(payload.event || '').toLowerCase();
 
-    await processLipilaWebhook(payload, webhookId);
+if (!event.startsWith('deposit.')) {
+  return res.sendStatus(200);
+}
+
+await processLipilaWebhook(payload, webhookId);
     return res.sendStatus(200);
   } catch (error) {
     console.error('Lipila webhook processing failed:', error);
