@@ -4,6 +4,7 @@ import express from 'express';
 
 import { prisma } from '../config/database.js';
 import { requireAuth,optionalAuth } from '../middleware/require-auth.js';
+import { createNotification } from '../services/notifications.js';
 
 export const postsRouter = express.Router();
 
@@ -1010,6 +1011,14 @@ postsRouter.post('/:postId/reactions', requireAuth, async (req, res, next) => {
       }
     });
 
+    if (post.authorId !== userId) {
+      await createNotification({
+        userId: post.authorId,
+        type: 'POST_REACTION',
+        payload: { title: 'New reaction', body: `${req.auth.user.displayName || req.auth.user.username} reacted to your post.`, postId, url: '/' }
+      });
+    }
+
     return res.json({ data: reaction });
   } catch (error) {
     next(error);
@@ -1075,13 +1084,14 @@ postsRouter.post('/:postId/comments', requireAuth, async (req, res, next) => {
       });
     }
 
+    let parentAuthorId = null;
     if (parentId) {
       const parent = await prisma.comment.findFirst({
         where: {
           id: parentId,
           postId
         },
-        select: { id: true }
+        select: { id: true, authorId: true }
       });
 
       if (!parent) {
@@ -1089,6 +1099,7 @@ postsRouter.post('/:postId/comments', requireAuth, async (req, res, next) => {
           error: { message: 'The comment you are replying to was not found.' }
         });
       }
+      parentAuthorId = parent.authorId;
     }
 
     const comment = await prisma.comment.create({
@@ -1102,6 +1113,16 @@ postsRouter.post('/:postId/comments', requireAuth, async (req, res, next) => {
         author: { select: authorSelect }
       }
     });
+
+    const notificationRecipients = new Set([post.authorId, parentAuthorId].filter((id) => id && id !== userId));
+    for (const recipientId of notificationRecipients) {
+      const isReply = recipientId === parentAuthorId;
+      await createNotification({
+        userId: recipientId,
+        type: isReply ? 'COMMENT_REPLY' : 'POST_COMMENT',
+        payload: { title: isReply ? 'New reply to your comment' : 'New comment on your post', body: `${req.auth.user.displayName || req.auth.user.username}: ${cleanBody.slice(0, 120)}`, postId, commentId: comment.id, url: '/' }
+      });
+    }
 
     return res.status(201).json({ data: comment });
   } catch (error) {

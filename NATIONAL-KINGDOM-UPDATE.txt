@@ -1,0 +1,21 @@
+BEBANTU 2.0 — NATIONAL KINGDOM UPDATE
+
+This update implements citizenship-based national kingdom membership.
+
+WHAT CHANGED
+- Adds User.citizenshipCountryCode (ISO 3166-1 alpha-2) as the member's national kingdom identifier.
+- A member's national kingdom is derived from citizenship, never current residence.
+- Father/mother tribe and country fields remain ancestry information and do not create extra kingdom memberships.
+- National kingdom pages resolve from the national-leader registry and show the current leader with the same crown/verification treatment used by the app for verified leaders.
+- National subject directory queries use citizenshipCountryCode; public directory display remains subject to the member's existing profile visibility setting.
+- The starter registry includes USA (US) / Donald J. Trump and Zambia (ZM) / Hakainde Hichilema as source-backed examples. It is not yet a complete global national-leader registry.
+- The African heritage starter registry remains a growing starter set, not an exhaustive list of African peoples.
+
+IMPORTANT
+- National leaders must be kept current and source-verified. This update does not automatically discover or verify every country's incumbent leader. The existing seed/admin workflow must be maintained as leaders change.
+- The verified crown is a Bebantu platform designation. The office title is displayed separately as the person's real-world office.
+- Existing member citizenship is not guessed or migrated from residence, parental heritage, or the legacy free-text primaryKingdomName. Members must enter their citizenship country code in profile identity settings.
+- The database migration adds an optional citizenshipCountryCode column. It does not delete existing heritage information.
+
+MIGRATION
+Run `npm run db:deploy` after backing up the database, then `npm run db:generate`, then `npm run db:seed:heritage` to seed the starter registry, including the USA and Zambia national-leader records.

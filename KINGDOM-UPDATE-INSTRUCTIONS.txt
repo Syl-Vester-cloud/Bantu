@@ -1,0 +1,68 @@
+BEBANTU 2.0 — SINGLE KINGDOM + AFRICAN HERITAGE REGISTRY UPDATE
+
+WHAT CHANGES
+- Each member has exactly one selected Bebantu kingdom affiliation (primaryKingdomName).
+- Father's and mother's tribes/countries remain ancestry information only; they do not create extra kingdom memberships.
+- Existing users with one parental kingdom, or the same kingdom on both sides, are backfilled automatically. Existing users with two different parental kingdoms and no previous choice are left unassigned until they choose one.
+- The Kingdom directory now has Kingdoms, Tribes & Peoples, and National Leaders tabs.
+- Adds a curated starter registry of 8 kingdom entries and 56 tribe/people entries. These are a growing starter set, not an exhaustive catalogue of all African peoples. Tribe/people records are PENDING until reviewed.
+- Adds source-backed verified leadership cards for Buganda, Asante, Morocco, Lesotho and Eswatini. Verified national-leader cards use a crown symbol while preserving the actual office title (for example, President). The initial national-leader sample includes Burundi, Botswana, South Africa and Ghana.
+- Leadership cards link to the source used for verification.
+
+IMPORTANT DATA NOTE
+Africa's cultural identities are diverse and cannot responsibly be represented as a complete, final list from one dataset. The included registry is intentionally labelled as a growing starter registry. Do not mark pending tribe/people entries as verified without checking reliable sources and community naming preferences.
+
+INSTALLATION — DO NOT SKIP THE BACKUP
+1. Download bebantu-2.0-single-kingdom-heritage-update.zip into ~/Downloads.
+2. Open Terminal and run:
+
+   cd ~/Downloads
+   BACKUP="$HOME/Downloads/bebantu-2.0-backup-heritage-$(date +%Y%m%d-%H%M%S)"
+   ditto bebantu-2.0 "$BACKUP"
+   echo "Backup saved at: $BACKUP"
+
+3. Extract into a separate folder:
+
+   mkdir -p bebantu-heritage-update
+   unzip -o bebantu-2.0-single-kingdom-heritage-update.zip -d bebantu-heritage-update
+
+4. Merge without replacing environment files, dependencies, Git history or build output:
+
+   rsync -av \
+     --exclude='.env' \
+     --exclude='.env.*' \
+     --exclude='node_modules' \
+     --exclude='.git' \
+     --exclude='dist' \
+     bebantu-heritage-update/bebantu-2.0/ bebantu-2.0/
+
+5. Install dependencies from the project root (no new npm package is introduced, but this ensures the workspace is consistent):
+
+   cd ~/Downloads/bebantu-2.0
+   npm install
+
+6. Apply the two database migrations and regenerate Prisma Client:
+
+   npm run db:deploy
+   npm run db:generate
+
+7. Seed the curated African heritage registry (safe to rerun; uses upserts):
+
+   npm run db:seed:heritage
+
+8. Run checks:
+
+   npm run check:api
+   npm test
+   npm run build:web
+
+9. Start the API and web app in separate Terminal windows:
+
+   Terminal 1: cd ~/Downloads/bebantu-2.0 && npm run dev:api
+   Terminal 2: cd ~/Downloads/bebantu-2.0 && npm run dev:web
+
+RECOVERY
+If the update causes a problem, stop both development servers. Restore the backup created in step 2 by renaming the current bebantu-2.0 folder (do not delete it) and copying the backup back to ~/Downloads/bebantu-2.0. The database migration adds sourceUrl and NationalLeader and backfills only unambiguous single-kingdom choices; it does not delete user or commerce data. Keep the backup until the app is verified.
+
+VERIFICATION LIMITS
+The API JavaScript syntax and changed JSX parsing were checked in the preparation environment. Full Prisma validation, Vite production build and live PostgreSQL migration/seed execution must be run on the user's Mac after npm dependencies are available.

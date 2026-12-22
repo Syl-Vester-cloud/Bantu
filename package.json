@@ -21,7 +21,8 @@
     "test": "npm --workspace apps/api test",
     "db:deploy": "npm --workspace apps/api run db:deploy",
     "build:web": "npm --workspace apps/web run build",
-    "check:api": "find apps/api/src -name \"*.js\" -exec node --check {} \\;"
+    "check:api": "find apps/api/src -name \"*.js\" -exec node --check {} \\;",
+    "db:seed:heritage": "npm --workspace apps/api run db:seed:heritage"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { createNotification } from '../services/notifications.js';
-import { emitToUser } from '../services/realtime.js';
 
 export const messagesRouter = Router();
 messagesRouter.use(requireAuth);
@@ -54,7 +53,6 @@ messagesRouter.post('/conversations', async (req, res, next) => {
       return created;
     });
     await createNotification({ userId: recipient.id, type: 'MESSAGE_REQUEST', payload: { title: 'New message request', body: `${req.auth.user.displayName || req.auth.user.username}: ${parsed.data.firstMessage.slice(0, 120)}`, conversationId: conversation.id, url: '/messages' } });
-    emitToUser(recipient.id, 'message:request', { conversationId: conversation.id });
     res.status(201).json({ data: { conversation: { id: conversation.id, status: conversation.status, members: conversation.members.map((m) => ({ ...m.user, accepted: Boolean(m.acceptedAt) })) } } });
   } catch (error) { next(error); }
 });
@@ -67,7 +65,6 @@ messagesRouter.post('/conversations/:conversationId/accept', async (req, res, ne
       prisma.conversation.update({ where: { id: conversation.id }, data: { status: 'ACCEPTED', acceptedAt: new Date() } }),
       prisma.conversationMember.updateMany({ where: { conversationId: conversation.id, userId: req.auth.user.id }, data: { acceptedAt: new Date() } })
     ]);
-    emitToUser(conversation.initiatedById, 'message:accepted', { conversationId: conversation.id });
     res.json({ data: { accepted: true } });
   } catch (error) { next(error); }
 });
@@ -109,8 +106,6 @@ messagesRouter.post('/conversations/:conversationId/messages', async (req, res, 
     for (const userId of recipientIds) {
       await createNotification({ userId, type: 'NEW_MESSAGE', payload: { title: 'New message', body: `${req.auth.user.displayName || req.auth.user.username}: ${parsed.data.body.slice(0, 120)}`, conversationId: conversation.id, messageId: message.id, url: '/messages' } });
     }
-    emitToUser(req.auth.user.id, 'message:new', { conversationId: conversation.id, message });
-    for (const userId of recipientIds) emitToUser(userId, 'message:new', { conversationId: conversation.id, message });
     res.status(201).json({ data: { message } });
   } catch (error) { next(error); }
 });

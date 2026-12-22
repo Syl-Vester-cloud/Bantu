@@ -1,0 +1,28 @@
+BEBANTU AFRICAN HERITAGE REGISTRY — STARTER DATA
+
+This is a curated starter registry, not a complete census of Africa's ethnic groups, tribes, peoples, kingdoms or traditional authorities. African identities are diverse, overlapping, and sometimes disputed; a single list cannot responsibly claim completeness. Members can submit additions for review. Starter tribe/people records are PENDING and are not shown as officially verified. Kingdom leadership is marked VERIFIED only where a primary institutional/government source is linked in the record.
+
+Verified leadership sources used for the initial monarch records:
+- Buganda Kingdom official page: https://buganda.or.ug/kabaka/
+- Manhyia Palace (Asantehene): https://manhyiapalace.org/royals/asantehene
+- Government of Morocco: https://maroc.ma/en/morocco/biography-hm-king-mohammed-vi
+- Government of Lesotho: https://www.gov.ls/office-of-the-king/
+- African Union country profiles (Eswatini is listed as a Kingdom): https://au.int/en/member_states/countryprofiles2
+
+Context on scope: the African Indigenous Populations Database itself describes its work as incomplete and cautions that a single database cannot fully capture Africa's cultural complexity: https://www.theindegenous.org/home/african-indigenous-populations-database
+
+The registry seed deliberately uses PENDING for tribe/people records. Do not change them to VERIFIED without reviewing reliable sources and community naming preferences.
+
+Initial national-leader entries (the crown is a verification symbol; it does not change the person's official office title):
+- African Union Chairperson page, President Évariste Ndayishimiye of Burundi: https://au.int/en/page/au-chairperson
+- SADC 46th Summit communiqué (17 August 2026), including President Matamela Cyril Ramaphosa of South Africa and President Duma Gideon Boko of Botswana: https://sadc.int/latest-news/communique-46th-ordinary-summit-sadc-heads-state-and-government-17th-august-2026
+
+The current national-leader seed is a small verified sample, not a complete list of African heads of state. Extend it only after checking current official sources.
+
+Badge policy: the crown mark is a visual symbol for a source-verified leader. A national leader keeps their actual constitutional office title (for example, President); the interface must not rename a president as a traditional king. Traditional King/Queen/Chief titles are displayed as recorded.
+
+Additional source-backed royal records:
+- Buganda official home page identifies the Kabaka and Nnaabagereka: https://buganda.or.ug/
+- Manhyia Palace announcement of Nana Yaa Akyaa II's enstoolment as Asantehemaa: https://manhyiapalace.org/2026/07/asantehene-formally-announces-asantehemaas-enstoolment/
+- Government of Eswatini: https://www.gov.sz/index.php/choosing-a-king
+- Ghana Presidency biography for President John Dramani Mahama: https://presidency.gov.gh/biography/

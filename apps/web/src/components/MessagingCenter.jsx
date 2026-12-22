@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
-export default function MessagingCenter({ apiRequest, currentUser }) {
+export default function MessagingCenter({ apiRequest, currentUser, navigate }) {
   const [conversations, setConversations] = useState([]);
   const [selected, setSelected] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -67,8 +67,60 @@ export default function MessagingCenter({ apiRequest, currentUser }) {
     <div className="bb-center-heading"><div><p className="bb-eyebrow">YOUR PRIVATE SPACE</p><h1>Messages</h1><p>Connect directly with people in your community.</p></div></div>
     {error && <p className="bb-inline-error" role="alert">{error}</p>}
     <div className="bb-message-layout">
-      <aside className="bb-conversation-panel"><form className="bb-new-conversation" onSubmit={startConversation}><input aria-label="Member username" value={recipient} onChange={(event) => setRecipient(event.target.value)} placeholder="Member username" minLength={3} required /><input aria-label="First message" value={firstMessage} onChange={(event) => setFirstMessage(event.target.value)} placeholder="Write a message request…" maxLength={5000} required /><button type="submit" disabled={busy}>Send</button></form>{loading ? <p className="bb-muted">Loading conversations…</p> : conversations.map((conversation) => { const person = otherMember(conversation); return <button type="button" key={conversation.id} className={`bb-conversation-row ${selected?.id === conversation.id ? 'selected' : ''}`} onClick={() => setSelected(conversation)}><span className="bb-avatar">{(person?.displayName || person?.username || '?').slice(0, 1).toUpperCase()}</span><span><strong>{person?.displayName || person?.username || 'Member'}</strong><small>{conversation.status === 'PENDING' ? 'Message request' : conversation.lastMessage?.body || 'Start a conversation'}</small></span></button>; })}</aside>
-      <div className="bb-chat-panel">{!selected ? <div className="bb-empty-state"><strong>Your conversations</strong><span>Select a conversation or start a new message.</span></div> : <><div className="bb-chat-heading"><div><strong>{otherMember(selected)?.displayName || otherMember(selected)?.username || 'Conversation'}</strong><small>{selected.status === 'PENDING' ? 'Message request' : selected.status.toLowerCase()}</small></div></div>{selected.status === 'PENDING' && selected.members?.some((member) => member.id === currentUser?.id && !member.accepted) ? <div className="bb-request-actions"><p>This member wants to start a conversation with you.</p><button type="button" onClick={() => respondToRequest('accept')} disabled={busy}>Accept request</button><button type="button" className="bb-secondary-button" onClick={() => respondToRequest('decline')} disabled={busy}>Decline</button></div> : selected.status === 'PENDING' ? <div className="bb-empty-state"><strong>Request sent</strong><span>You'll be able to chat when this member accepts your message request.</span></div> : selected.status === 'ACCEPTED' ? <><div className="bb-chat-messages">{messages.map((message) => <div key={message.id} className={`bb-chat-bubble ${message.senderId === currentUser?.id ? 'mine' : ''}`}><span>{message.body}</span><small>{new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></div>)}</div><form className="bb-chat-compose" onSubmit={sendMessage}><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" maxLength={5000} aria-label="Message" /><button type="submit" disabled={busy || !draft.trim()}>Send</button></form></> : <div className="bb-empty-state">This conversation is not available.</div>}</>}</div>
+      <aside className="bb-conversation-panel">
+        <form className="bb-new-conversation" onSubmit={startConversation}>
+          <input aria-label="Member username" value={recipient} onChange={(event) => setRecipient(event.target.value)} placeholder="Member username" minLength={3} required />
+          <input aria-label="First message" value={firstMessage} onChange={(event) => setFirstMessage(event.target.value)} placeholder="Write a message request…" maxLength={5000} required />
+          <button type="submit" disabled={busy}>Send</button>
+        </form>
+        {loading ? <p className="bb-muted">Loading conversations…</p> : conversations.map((conversation) => {
+          const person = otherMember(conversation);
+          const personName = person?.displayName || person?.username || 'Member';
+          return (
+            <div key={conversation.id} className={`bb-conversation-row ${selected?.id === conversation.id ? 'selected' : ''}`}>
+              {person?.username ? (
+                <a
+                  className="bb-avatar bb-conversation-profile-link"
+                  href={`/members/${encodeURIComponent(person.username)}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (navigate) { event.preventDefault(); navigate(`/members/${encodeURIComponent(person.username)}`); }
+                  }}
+                  aria-label={`View ${personName}'s profile`}
+                >{personName.slice(0, 1).toUpperCase()}</a>
+              ) : <span className="bb-avatar">{personName.slice(0, 1).toUpperCase()}</span>}
+              <button type="button" className="bb-conversation-select" onClick={() => setSelected(conversation)}>
+                <strong>{personName}</strong>
+                <small>{conversation.status === 'PENDING' ? 'Message request' : conversation.lastMessage?.body || 'Start a conversation'}</small>
+              </button>
+            </div>
+          );
+        })}
+      </aside>
+      <div className="bb-chat-panel">
+        {!selected ? (
+          <div className="bb-empty-state"><strong>Your conversations</strong><span>Select a conversation or start a new message.</span></div>
+        ) : <>
+          <div className="bb-chat-heading">
+            <div>
+              {otherMember(selected)?.username ? (
+                <a className="bb-chat-profile-link" href={`/members/${encodeURIComponent(otherMember(selected).username)}`} onClick={(event) => {
+                  if (navigate) { event.preventDefault(); navigate(`/members/${encodeURIComponent(otherMember(selected).username)}`); }
+                }}>{otherMember(selected)?.displayName || otherMember(selected)?.username}</a>
+              ) : <strong>{otherMember(selected)?.displayName || 'Conversation'}</strong>}
+              <small>{selected.status === 'PENDING' ? 'Message request' : selected.status.toLowerCase()}</small>
+            </div>
+          </div>
+          {selected.status === 'PENDING' && selected.members?.some((member) => member.id === currentUser?.id && !member.accepted) ? (
+            <div className="bb-request-actions"><p>This member wants to start a conversation with you.</p><button type="button" onClick={() => respondToRequest('accept')} disabled={busy}>Accept request</button><button type="button" className="bb-secondary-button" onClick={() => respondToRequest('decline')} disabled={busy}>Decline</button></div>
+          ) : selected.status === 'PENDING' ? (
+            <div className="bb-empty-state"><strong>Request sent</strong><span>You'll be able to chat when this member accepts your message request.</span></div>
+          ) : selected.status === 'ACCEPTED' ? <>
+            <div className="bb-chat-messages">{messages.map((message) => <div key={message.id} className={`bb-chat-bubble ${message.senderId === currentUser?.id ? 'mine' : ''}`}><span>{message.body}</span><small>{new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></div>)}</div>
+            <form className="bb-chat-compose" onSubmit={sendMessage}><input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Write a message…" maxLength={5000} aria-label="Message" /><button type="submit" disabled={busy || !draft.trim()}>Send</button></form>
+          </> : <div className="bb-empty-state">This conversation is not available.</div>}
+        </>}
+      </div>
     </div>
   </section>;
 }

@@ -1,0 +1,23 @@
+BEBANTU 2.0 — NAVIGATION, PROFILE ORDERS & LANDING PAGE FIX
+
+This is an incremental source update for the existing Bebantu 2.0 project.
+It fixes the mobile bottom navigation so Home and Explore navigate to real pages,
+keeps Create opening the composer, and keeps Messages and Business routed to their
+working destinations. Explore now has a dedicated discovery landing view with the
+community feed and a direct link to business discovery. Sidebar Home/Explore and
+Marketplace links are also wired to real destinations.
+
+The signed-in member's own profile now loads their customer order history from the
+existing authenticated GET /api/v1/commerce/orders endpoint. The profile shows the
+three latest orders, status, total, and links to each order plus the full order list.
+Other members' profiles do not request or expose customer order history.
+
+FILES TO MERGE:
+- apps/web/src/main.jsx
+- apps/web/src/styles.css
+- apps/web/src/components/MemberProfile.jsx
+- apps/web/src/components/MemberProfile.css
+
+No database migration is required. Existing customer order API and order detail
+routes are reused. JSX syntax was checked successfully. A Vite production build
+could not be run in this environment because dependency installation timed out.

@@ -27,7 +27,9 @@ export default function NotificationCenter({ apiRequest, navigate }) {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     let active = true;
+    
     if ('serviceWorker' in navigator && 'PushManager' in window && Notification.permission === 'granted') {
+      console.log(navigator,"service worker")
       navigator.serviceWorker.getRegistration('/').then((registration) => registration?.pushManager.getSubscription()).then((subscription) => {
         if (active && subscription) setPushState('enabled');
       }).catch(() => {});
@@ -60,8 +62,26 @@ export default function NotificationCenter({ apiRequest, navigate }) {
       const config = await apiRequest('/api/v1/notifications/push/public-key');
       const publicKey = config?.data?.publicKey;
       if (!publicKey) throw new Error('Push notifications are not configured on the server yet.');
-      const registration = await navigator.serviceWorker.register('/public-sw.js');
-      const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(publicKey) });
+      const registration = await navigator.serviceWorker.register('/public-sw.js', {
+  scope: '/'
+});
+
+await navigator.serviceWorker.ready;
+
+const activeRegistration = await navigator.serviceWorker.getRegistration('/');
+
+if (!activeRegistration?.active) {
+  throw new Error('Bebantu service worker has not activated. Please reload and try again.');
+}
+
+const existingSubscription =
+  await activeRegistration.pushManager.getSubscription();
+
+const subscription = existingSubscription ||
+  await activeRegistration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: decodeKey(publicKey)
+  });
       await apiRequest('/api/v1/notifications/push/subscribe', { method: 'POST', body: JSON.stringify(subscription.toJSON()) });
       setPushState('enabled');
     } catch (err) { setPushState('idle'); setError(err.message); }

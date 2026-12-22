@@ -1,0 +1,322 @@
+{
+  "kingdoms": [
+    {
+      "name": "Buganda",
+      "slug": "buganda",
+      "countryCode": "UG",
+      "description": "A historic kingdom in present-day Uganda. Registry entry maintained as a growing cultural reference."
+    },
+    {
+      "name": "Asante",
+      "slug": "asante",
+      "countryCode": "GH",
+      "description": "A historic Akan kingdom in present-day Ghana."
+    },
+    {
+      "name": "Morocco",
+      "slug": "morocco",
+      "countryCode": "MA",
+      "description": "A sovereign constitutional monarchy in North Africa."
+    },
+    {
+      "name": "Lesotho",
+      "slug": "lesotho",
+      "countryCode": "LS",
+      "description": "A sovereign kingdom in Southern Africa."
+    },
+    {
+      "name": "Eswatini",
+      "slug": "eswatini",
+      "countryCode": "SZ",
+      "description": "A sovereign kingdom in Southern Africa."
+    },
+    {
+      "name": "Bunyoro-Kitara",
+      "slug": "bunyoro-kitara",
+      "countryCode": "UG",
+      "description": "A historic kingdom in present-day Uganda. Leadership records require current source review."
+    },
+    {
+      "name": "Tooro",
+      "slug": "tooro",
+      "countryCode": "UG",
+      "description": "A historic kingdom in present-day Uganda. Leadership succession is not marked verified in this starter registry."
+    },
+    {
+      "name": "Zulu",
+      "slug": "zulu",
+      "countryCode": "ZA",
+      "description": "A historic kingdom and cultural institution in present-day South Africa."
+    }
+  ],
+  "tribes": [
+    [
+      "Amazigh",
+      "MA"
+    ],
+    [
+      "Tuareg",
+      "ML"
+    ],
+    [
+      "Hausa",
+      "NG"
+    ],
+    [
+      "Yoruba",
+      "NG"
+    ],
+    [
+      "Igbo",
+      "NG"
+    ],
+    [
+      "Fulani",
+      "NG"
+    ],
+    [
+      "Kanuri",
+      "NG"
+    ],
+    [
+      "Tiv",
+      "NG"
+    ],
+    [
+      "Edo",
+      "NG"
+    ],
+    [
+      "Ibibio",
+      "NG"
+    ],
+    [
+      "Nupe",
+      "NG"
+    ],
+    [
+      "Wolof",
+      "SN"
+    ],
+    [
+      "Serer",
+      "SN"
+    ],
+    [
+      "Mandinka",
+      "GM"
+    ],
+    [
+      "Bambara",
+      "ML"
+    ],
+    [
+      "Mossi",
+      "BF"
+    ],
+    [
+      "Akan",
+      "GH"
+    ],
+    [
+      "Asante",
+      "GH"
+    ],
+    [
+      "Ewe",
+      "GH"
+    ],
+    [
+      "Ga-Dangme",
+      "GH"
+    ],
+    [
+      "Baganda",
+      "UG"
+    ],
+    [
+      "Banyankole",
+      "UG"
+    ],
+    [
+      "Basoga",
+      "UG"
+    ],
+    [
+      "Acholi",
+      "UG"
+    ],
+    [
+      "Luo",
+      "KE"
+    ],
+    [
+      "Kikuyu",
+      "KE"
+    ],
+    [
+      "Kalenjin",
+      "KE"
+    ],
+    [
+      "Maasai",
+      "KE"
+    ],
+    [
+      "Oromo",
+      "ET"
+    ],
+    [
+      "Amhara",
+      "ET"
+    ],
+    [
+      "Somali",
+      "SO"
+    ],
+    [
+      "Tigray",
+      "ET"
+    ],
+    [
+      "Hutu",
+      "RW"
+    ],
+    [
+      "Tutsi",
+      "RW"
+    ],
+    [
+      "Shona",
+      "ZW"
+    ],
+    [
+      "Ndebele",
+      "ZW"
+    ],
+    [
+      "Bemba",
+      "ZM"
+    ],
+    [
+      "Tonga",
+      "ZM"
+    ],
+    [
+      "Lozi",
+      "ZM"
+    ],
+    [
+      "Chewa",
+      "MW"
+    ],
+    [
+      "Yao",
+      "MW"
+    ],
+    [
+      "Makonde",
+      "TZ"
+    ],
+    [
+      "Sukuma",
+      "TZ"
+    ],
+    [
+      "Chagga",
+      "TZ"
+    ],
+    [
+      "Zulu",
+      "ZA"
+    ],
+    [
+      "Xhosa",
+      "ZA"
+    ],
+    [
+      "Sotho",
+      "LS"
+    ],
+    [
+      "Tswana",
+      "BW"
+    ],
+    [
+      "Herero",
+      "NA"
+    ],
+    [
+      "Ovambo",
+      "NA"
+    ],
+    [
+      "Luba",
+      "CD"
+    ],
+    [
+      "Kongo",
+      "CD"
+    ],
+    [
+      "Mongo",
+      "CD"
+    ],
+    [
+      "Fang",
+      "GA"
+    ],
+    [
+      "Beti",
+      "CM"
+    ],
+    [
+      "Bamileke",
+      "CM"
+    ]
+  ],
+  "nationalLeaders": [
+    {
+      "countryName": "Burundi",
+      "countryCode": "BI",
+      "leaderName": "Évariste Ndayishimiye",
+      "officeTitle": "President",
+      "sourceUrl": "https://au.int/en/page/au-chairperson"
+    },
+    {
+      "countryName": "South Africa",
+      "countryCode": "ZA",
+      "leaderName": "Matamela Cyril Ramaphosa",
+      "officeTitle": "President",
+      "sourceUrl": "https://sadc.int/latest-news/communique-46th-ordinary-summit-sadc-heads-state-and-government-17th-august-2026"
+    },
+    {
+      "countryName": "Botswana",
+      "countryCode": "BW",
+      "leaderName": "Duma Gideon Boko",
+      "officeTitle": "President",
+      "sourceUrl": "https://sadc.int/latest-news/communique-46th-ordinary-summit-sadc-heads-state-and-government-17th-august-2026"
+    },
+    {
+      "countryName": "Ghana",
+      "countryCode": "GH",
+      "leaderName": "John Dramani Mahama",
+      "officeTitle": "President",
+      "sourceUrl": "https://presidency.gov.gh/biography/"
+    },
+    {
+      "countryName": "United States",
+      "countryCode": "US",
+      "leaderName": "Donald J. Trump",
+      "officeTitle": "President",
+      "sourceUrl": "https://www.whitehouse.gov/administration/donald-j-trump/"
+    },
+    {
+      "countryName": "Zambia",
+      "countryCode": "ZM",
+      "leaderName": "Hakainde Hichilema",
+      "officeTitle": "President",
+      "sourceUrl": "https://www.sh.gov.zm/presidency/"
+    }
+  ]
+}

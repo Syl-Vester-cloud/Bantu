@@ -59,17 +59,6 @@ function formatParentalIdentity(tribe, selfReported) {
         }
       : null;
 
-  const verifiedKingdom =
-    tribe?.status === 'VERIFIED' &&
-    tribe.kingdom?.status === 'VERIFIED'
-      ? {
-          id: tribe.kingdom.id,
-          name: tribe.kingdom.name,
-          slug: tribe.kingdom.slug,
-          verificationStatus: 'VERIFIED'
-        }
-      : null;
-
   return {
     tribe: selfReported.tribeName
       ? {
@@ -77,12 +66,6 @@ function formatParentalIdentity(tribe, selfReported) {
           verificationStatus: 'SELF_REPORTED'
         }
       : verifiedTribe,
-    kingdom: selfReported.kingdomName
-      ? {
-          name: selfReported.kingdomName,
-          verificationStatus: 'SELF_REPORTED'
-        }
-      : verifiedKingdom,
     country: selfReported.country || null
   };
 }
@@ -100,26 +83,35 @@ function formatTribalIdentity(user) {
     country: user.motherCountry
   });
 
-  const affiliations = new Map();
-
-  for (const kingdom of [father.kingdom, mother.kingdom]) {
-    if (kingdom?.name) {
-      const key = kingdom.name.trim().toLocaleLowerCase();
-
-      if (!affiliations.has(key)) {
-        affiliations.set(key, kingdom);
-      }
-    }
-  }
+  const nationalCountryName = user.nationalKingdomLeader?.countryName || user.citizenshipCountryCode || null;
+  const selectedKingdom = nationalCountryName
+    ? [{ id: null, name: `${nationalCountryName} Kingdom`, slug: user.citizenshipCountryCode, verificationStatus: user.nationalKingdomLeader?.status === 'VERIFIED' ? 'VERIFIED' : 'PENDING' }]
+    : user.primaryKingdomName?.trim() ? [{ id: null, name: user.primaryKingdomName.trim(), slug: null, verificationStatus: 'COMMUNITY_REPORTED' }] : [];
 
   return {
     father,
     mother,
-    kingdomAffiliations: [...affiliations.values()],
-    primaryKingdomName: user.primaryKingdomName || null,
+    kingdomAffiliations: selectedKingdom,
+    primaryKingdomName: nationalCountryName ? `${nationalCountryName} Kingdom` : (user.primaryKingdomName || null),
+    citizenshipCountryCode: user.citizenshipCountryCode || null,
+    nationalKingdom: user.citizenshipCountryCode ? {
+      countryName: user.nationalKingdomLeader?.countryName || user.citizenshipCountryCode,
+      countryCode: user.citizenshipCountryCode,
+      leaderName: user.nationalKingdomLeader?.leaderName || null,
+      officeTitle: user.nationalKingdomLeader?.officeTitle || null,
+      verified: user.nationalKingdomLeader?.status === 'VERIFIED'
+    } : null,
     tribalIdentityVisibility: user.tribalIdentityVisibility,
     showInKingdomDirectory: user.showInKingdomDirectory
   };
+}
+
+
+async function formatTribalIdentityWithLeader(user) {
+  const nationalKingdomLeader = user.citizenshipCountryCode
+    ? await prisma.nationalLeader.findUnique({ where: { countryCode: user.citizenshipCountryCode }, select: { countryName: true, countryCode: true, leaderName: true, officeTitle: true, status: true } })
+    : null;
+  return formatTribalIdentity({ ...user, nationalKingdomLeader });
 }
 
 
@@ -171,6 +163,8 @@ usersRouter.get('/:username', optionalAuth, async (req, res, next) => {
   createdAt: true,
   tribalIdentityVisibility: true,
   showInKingdomDirectory: true,
+  primaryKingdomName: true,
+  citizenshipCountryCode: true,
 
   fatherTribeName: true,
   fatherKingdomName: true,
@@ -224,12 +218,15 @@ usersRouter.get('/:username', optionalAuth, async (req, res, next) => {
     let tribalIdentity = null;
 
     if (canSeeTribalIdentity) {
-      const formatted = formatTribalIdentity(profile);
+      const formatted = await formatTribalIdentityWithLeader(profile);
 
       tribalIdentity = {
         father: formatted.father,
         mother: formatted.mother,
-        kingdomAffiliations: formatted.kingdomAffiliations
+        kingdomAffiliations: formatted.kingdomAffiliations,
+        primaryKingdomName: formatted.primaryKingdomName,
+        citizenshipCountryCode: formatted.citizenshipCountryCode,
+        nationalKingdom: formatted.nationalKingdom
       };
     }
 
@@ -275,7 +272,7 @@ usersRouter.get(
 
       res.json({
         data: {
-          tribalIdentity: formatTribalIdentity(user)
+          tribalIdentity: await formatTribalIdentityWithLeader(user)
         }
       });
     } catch (error) {
@@ -305,6 +302,7 @@ usersRouter.put(
         ...Object.keys(textLimits),
         'fatherTribeId',
         'primaryKingdomName',
+        'citizenshipCountryCode',
         'motherTribeId',
         'tribalIdentityVisibility',
         'showInKingdomDirectory'
@@ -335,6 +333,7 @@ usersRouter.put(
           motherKingdomName: true,
           motherCountry: true,
           primaryKingdomName: true,
+          citizenshipCountryCode: true,
           tribalIdentityVisibility: true,
           showInKingdomDirectory: true
         }
@@ -350,6 +349,16 @@ usersRouter.put(
       }
 
       const nextValues = { ...current };
+
+      // A member's citizenship is their national kingdom. The code is stored
+      // separately from parental heritage and is never inferred from residence.
+      if (Object.hasOwn(body, 'citizenshipCountryCode')) {
+        const code = body.citizenshipCountryCode;
+        if (code !== null && (typeof code !== 'string' || !/^[A-Za-z]{2}$/.test(code.trim()))) {
+          return res.status(400).json({ error: { code: 'INVALID_CITIZENSHIP_COUNTRY', message: 'Choose a valid two-letter country code.' } });
+        }
+        nextValues.citizenshipCountryCode = typeof code === 'string' ? code.trim().toUpperCase() : null;
+      }
 
       // Validate and normalize self-reported information.
       for (const [field, maxLength] of Object.entries(textLimits)) {
@@ -378,65 +387,31 @@ usersRouter.put(
             }
           });
         }
-      // Determine the member's primary kingdom from their parental identities.
-      const fatherKingdom = nextValues.fatherKingdomName?.trim() || null;
-      const motherKingdom = nextValues.motherKingdomName?.trim() || null;
+        nextValues[field] = normalized || null;
+      }
 
-      const sameKingdom =
-        fatherKingdom &&
-        motherKingdom &&
-        fatherKingdom.toLocaleLowerCase() ===
-          motherKingdom.toLocaleLowerCase();
-
-      if (!fatherKingdom && !motherKingdom) {
-        nextValues.primaryKingdomName = null;
-      } else if (
-        !fatherKingdom ||
-        !motherKingdom ||
-        sameKingdom
-      ) {
-        nextValues.primaryKingdomName =
-          fatherKingdom || motherKingdom;
-      } else {
-        const requestedPrimary = Object.hasOwn(body, 'primaryKingdomName')
-          ? body.primaryKingdomName
-          : current.primaryKingdomName;
-
-        if (
-          requestedPrimary !== null &&
-          typeof requestedPrimary !== 'string'
-        ) {
+      // A member has exactly one kingdom affiliation. Parental tribes remain
+      // ancestry details and never create additional kingdom memberships.
+      if (Object.hasOwn(body, 'primaryKingdomName')) {
+        const requestedKingdom = body.primaryKingdomName;
+        if (requestedKingdom !== null && typeof requestedKingdom !== 'string') {
           return res.status(400).json({
             error: {
               code: 'INVALID_PRIMARY_KINGDOM',
-              message: 'The primary kingdom must be text or null.'
+              message: 'Choose one kingdom name or leave it blank.'
             }
           });
         }
-
-        const normalizedPrimary =
-          typeof requestedPrimary === 'string'
-            ? requestedPrimary.trim()
-            : '';
-
-        const matchingKingdom = [fatherKingdom, motherKingdom].find(
-          (name) =>
-            name.toLocaleLowerCase() ===
-            normalizedPrimary.toLocaleLowerCase()
-        );
-
-        if (!matchingKingdom) {
+        const normalizedKingdom = typeof requestedKingdom === 'string' ? requestedKingdom.trim() : '';
+        if (normalizedKingdom.length > 140) {
           return res.status(400).json({
             error: {
-              code: 'PRIMARY_KINGDOM_REQUIRED',
-              message: 'Choose either your father’s or mother’s kingdom as your primary kingdom.'
+              code: 'KINGDOM_NAME_TOO_LONG',
+              message: 'Kingdom names cannot exceed 140 characters.'
             }
           });
         }
-
-        nextValues.primaryKingdomName = matchingKingdom;
-      }
-        nextValues[field] = normalized || null;
+        nextValues.primaryKingdomName = normalizedKingdom || null;
       }
 
       // Keep verified registry references separate from self-reported names.
@@ -531,7 +506,7 @@ usersRouter.put(
 
       return res.json({
         data: {
-          tribalIdentity: formatTribalIdentity(updated)
+          tribalIdentity: await formatTribalIdentityWithLeader(updated)
         }
       });
     } catch (error) {

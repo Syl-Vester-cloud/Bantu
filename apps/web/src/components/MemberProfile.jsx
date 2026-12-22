@@ -2,6 +2,11 @@
 import React, { useEffect, useState } from 'react';
 import './MemberProfile.css';
 
+function formatOrderAmount(value, currency) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD' }).format(Number(value || 0)); }
+  catch { return `${currency || ''} ${Number(value || 0).toFixed(2)}`.trim(); }
+}
+
 const emptyIdentity = {
   fatherTribeName: '',
   fatherKingdomName: '',
@@ -16,6 +21,8 @@ export default function MemberProfile({ username, currentUser, apiRequest, navig
   const [identity, setIdentity] = useState(null);
   const [fields, setFields] = useState(emptyIdentity);
   const [primaryKingdomName, setPrimaryKingdomName] = useState('');
+  const [citizenshipCountryCode, setCitizenshipCountryCode] = useState('');
+  const [kingdomRegistry, setKingdomRegistry] = useState([]);
   const [visibility, setVisibility] = useState('PRIVATE');
   const [directory, setDirectory] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -23,23 +30,20 @@ export default function MemberProfile({ username, currentUser, apiRequest, navig
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [customerOrders, setCustomerOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState('');
 
   const isOwner = Boolean(profile && currentUser && profile.id === currentUser.id);
   const kingdomChoices = [
-  ...new Map(
-    [fields.fatherKingdomName, fields.motherKingdomName]
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .map((name) => [name.toLocaleLowerCase(), name])
-  ).values()
-];
+    ...new Map([
+      ...kingdomRegistry.map((kingdom) => [kingdom.name.toLocaleLowerCase(), kingdom.name]),
+      ...[fields.fatherKingdomName, fields.motherKingdomName, primaryKingdomName]
+        .filter((name) => name?.trim())
+        .map((name) => [name.trim().toLocaleLowerCase(), name.trim()])
+    ]).values()
+  ];
 
-const selectedPrimaryKingdom =
-  kingdomChoices.find(
-    (name) =>
-      name.toLocaleLowerCase() ===
-      primaryKingdomName.trim().toLocaleLowerCase()
-  ) || '';
 
   async function loadProfile() {
     setLoading(true);
@@ -60,6 +64,7 @@ const selectedPrimaryKingdom =
 
         setIdentity(ownIdentity || null);
         setPrimaryKingdomName(ownIdentity?.primaryKingdomName || '');
+        setCitizenshipCountryCode(ownIdentity?.citizenshipCountryCode || '');
 
         setFields({
           fatherTribeName: ownIdentity?.father?.tribe?.name || '',
@@ -82,7 +87,22 @@ const selectedPrimaryKingdom =
 
   useEffect(() => {
     loadProfile();
+    apiRequest('/api/v1/kingdoms?limit=200')
+      .then((result) => setKingdomRegistry(result?.data || []))
+      .catch(() => setKingdomRegistry([]));
   }, [username, currentUser?.id]);
+
+  useEffect(() => {
+    if (!isOwner) { setCustomerOrders([]); return undefined; }
+    let cancelled = false;
+    setOrdersLoading(true);
+    setOrdersError('');
+    apiRequest('/api/v1/commerce/orders')
+      .then((result) => { if (!cancelled) setCustomerOrders(Array.isArray(result?.data) ? result.data : []); })
+      .catch((err) => { if (!cancelled) setOrdersError(err.message || 'Your orders could not be loaded.'); })
+      .finally(() => { if (!cancelled) setOrdersLoading(false); });
+    return () => { cancelled = true; };
+  }, [isOwner, username, apiRequest]);
 
   function updateField(field, value) {
     setFields((previous) => ({
@@ -102,10 +122,10 @@ const selectedPrimaryKingdom =
         method: 'PUT',
         body: JSON.stringify({
   ...fields,
-  primaryKingdomName:
-    kingdomChoices.length > 1
-      ? selectedPrimaryKingdom || null
-      : kingdomChoices[0] || null,
+  fatherKingdomName: null,
+  motherKingdomName: null,
+  primaryKingdomName: null,
+  citizenshipCountryCode: citizenshipCountryCode.trim().toUpperCase() || null,
   tribalIdentityVisibility: visibility,
   showInKingdomDirectory: directory
 })
@@ -237,6 +257,26 @@ const selectedPrimaryKingdom =
         )}
       </header>
 
+      {isOwner && (
+        <section className="bb-profile-panel bb-customer-orders-panel">
+          <div className="bb-profile-panel-heading">
+            <div><p className="bb-eyebrow">YOUR SHOPPING</p><h2>My orders</h2><p>Track purchases, payments and deliveries from your account.</p></div>
+            <button className="bb-profile-edit" type="button" onClick={() => navigate('/orders')}>View all orders <span aria-hidden="true">↗</span></button>
+          </div>
+          {ordersLoading ? <p className="bb-orders-profile-state">Loading your orders…</p> : ordersError ? <p className="bb-profile-error" role="alert">{ordersError}</p> : customerOrders.length ? (
+            <div className="bb-profile-orders-list">
+              {customerOrders.slice(0, 3).map((item) => (
+                <button className="bb-profile-order-card" type="button" key={item.id} onClick={() => navigate(`/orders/${encodeURIComponent(item.id)}`)}>
+                  <span><strong>{item.orderNumber || 'Order'}</strong><small>{new Date(item.createdAt).toLocaleDateString()} · {(item.items || []).length} item line(s)</small></span>
+                  <span className="bb-profile-order-meta"><strong>{formatOrderAmount(item.grandTotal, item.currency)}</strong><small>{String(item.status || '').replaceAll('_', ' ')}</small></span>
+                  <span className="bb-profile-order-arrow" aria-hidden="true">›</span>
+                </button>
+              ))}
+            </div>
+          ) : <div className="bb-profile-orders-empty"><p>You haven't placed an order yet.</p><button type="button" onClick={() => navigate('/business')}>Explore businesses</button></div>}
+        </section>
+      )}
+
       <section className="bb-profile-panel">
         <div className="bb-profile-panel-heading">
           <div>
@@ -276,14 +316,6 @@ const selectedPrimaryKingdom =
             />
 
             <IdentityInput
-              id="father-kingdom"
-              label="Father's kingdom"
-              value={fields.fatherKingdomName}
-              onChange={(value) => updateField('fatherKingdomName', value)}
-              placeholder="Enter father's kingdom"
-            />
-
-            <IdentityInput
               id="father-country"
               label="Father's country"
               value={fields.fatherCountry}
@@ -302,48 +334,27 @@ const selectedPrimaryKingdom =
             />
 
             <IdentityInput
-              id="mother-kingdom"
-              label="Mother's kingdom"
-              value={fields.motherKingdomName}
-              onChange={(value) => updateField('motherKingdomName', value)}
-              placeholder="Enter mother's kingdom"
-            />
-
-            <IdentityInput
               id="mother-country"
               label="Mother's country"
               value={fields.motherCountry}
               onChange={(value) => updateField('motherCountry', value)}
               placeholder="e.g. Zambia"
             />
-{kingdomChoices.length > 1 && (
-  <div className="bb-identity-field">
-    <label htmlFor="primary-kingdom">
-      Choose your primary kingdom
-    </label>
-
-    <select
-      id="primary-kingdom"
-      value={selectedPrimaryKingdom}
-      onChange={(event) =>
-        setPrimaryKingdomName(event.target.value)
-      }
-      required
-    >
-      <option value="">Select your primary kingdom</option>
-
-      {kingdomChoices.map((kingdom) => (
-        <option key={kingdom} value={kingdom}>
-          {kingdom}
-        </option>
-      ))}
-    </select>
-
-    <small>
-      Your other parental kingdom remains part of your heritage.
-    </small>
-  </div>
-)}
+<div className="bb-identity-field">
+  <label htmlFor="citizenship-country">Your citizenship (national kingdom)</label>
+  <input
+    id="citizenship-country"
+    type="text"
+    inputMode="text"
+    maxLength={2}
+    autoCapitalize="characters"
+    value={citizenshipCountryCode}
+    onChange={(event) => setCitizenshipCountryCode(event.target.value.toUpperCase())}
+    placeholder="Two-letter country code, e.g. US or ZM"
+    aria-describedby="citizenship-help"
+  />
+  <small id="citizenship-help">Your citizenship determines your national kingdom. Enter the two-letter ISO country code (for example, US for United States or ZM for Zambia). Your current country of residence does not change this.</small>
+</div>
             <p className="bb-identity-notice">
               Your entries are self-reported. They are not official or verified
               kingdom records. You can update them later.
@@ -384,16 +395,14 @@ const selectedPrimaryKingdom =
             </div>
 
             <div className="bb-affiliations">
-              <h3>Kingdom affiliations</h3>
+              <h3>My kingdom</h3>
 
-              {identity.kingdomAffiliations?.length ? (
+              {identity.primaryKingdomName || identity.kingdomAffiliations?.[0]?.name ? (
                 <div className="bb-affiliation-list">
-                  {identity.kingdomAffiliations.map((kingdom, index) => (
-                    <div key={kingdom.id || kingdom.name || index}>
-                      <KingdomLink kingdom={kingdom} />
-                      <VerificationLabel status={kingdom.verificationStatus} />
-                    </div>
-                  ))}
+                  <div>
+                    <KingdomLink kingdom={{ name: identity.primaryKingdomName || identity.kingdomAffiliations?.[0]?.name }} />
+                    <span className="bb-identity-pending">One selected kingdom</span>
+                  </div>
                 </div>
               ) : (
                 <p>No kingdom affiliations provided yet.</p>
@@ -405,6 +414,13 @@ const selectedPrimaryKingdom =
             This member has chosen not to share their tribal identity.
           </p>
         )}
+        <button
+          type="button"
+          className="bb-kingdom-directory-link"
+          onClick={() => navigate('/kingdoms')}
+        >
+          Explore the kingdom directory <span aria-hidden="true">↗</span>
+        </button>
       </section>
     </section>
   );

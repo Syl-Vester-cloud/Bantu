@@ -46,3 +46,16 @@ Private events are sent to `user:<userId>` rooms only. Do not broadcast message 
 ## Current implementation boundary
 
 This is the first real-time foundation increment: authenticated user sockets, direct message requests and conversations, persistent notification history, push subscriptions, a push service worker, and paid-order/new-message alerts. It does not yet complete every planned Bebantu area. More event types (order status changes, moderation, social engagement), richer message controls (attachments, blocking/reporting, read receipts), push preference controls, and full end-to-end production testing remain follow-on work.
+
+## Durable notification delivery (December 2026)
+
+Notifications are persisted together with a `NotificationDelivery` outbox row. The API worker claims due rows with PostgreSQL `FOR UPDATE SKIP LOCKED`, emits the authenticated Socket.IO event, and attempts Web Push delivery. Transient provider errors are retried with exponential backoff; expired push endpoints (HTTP 404/410) are removed. Delivery is retried up to 12 times before the row is marked failed for operational review. The worker is started and stopped with the API process.
+
+Apply the new migration before starting the updated API:
+
+```bash
+npm run db:deploy
+npm run db:generate
+```
+
+For local development, `npm run db:migrate` may be used instead of `npm run db:deploy`. Configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` to enable browser push. Real-time in-app notifications continue to work without VAPID keys. OS-level push payloads deliberately do not include message text.

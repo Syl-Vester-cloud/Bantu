@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { prisma } from './config/database.js';
 import { reconcilePendingLencoPayments } from './routes/commerce.js';
 import { attachRealtime, closeRealtime } from './services/realtime.js';
+import { startNotificationDeliveryWorker, stopNotificationDeliveryWorker } from './services/notifications.js';
 
 let server;
 let shuttingDown = false;
@@ -20,6 +21,7 @@ async function startServer() {
   });
 
   attachRealtime(server);
+  startNotificationDeliveryWorker();
 
   paymentReconciliationTimer = setInterval(() => {
     reconcilePendingLencoPayments().catch(error => console.error('Payment reconciliation failed:', error));
@@ -49,6 +51,7 @@ async function shutdown(signal) {
 
   try {
     if (paymentReconciliationTimer) clearInterval(paymentReconciliationTimer);
+    stopNotificationDeliveryWorker();
     if (server) await closeRealtime();
 
     await prisma.$disconnect();

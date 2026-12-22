@@ -1110,15 +1110,94 @@ body {
 .bb-request-actions p { margin:0; color:var(--muted,#777); }
 .bb-header-notification-button { position:relative; padding:9px 13px; border:1px solid var(--line,#ddd); border-radius:999px; background:transparent; color:inherit; cursor:pointer; }
 .bb-header-notification-button span { display:inline-grid; min-width:18px; height:18px; place-items:center; margin-left:6px; padding:0 4px; border-radius:999px; color:#fff; background:#111; font-size:.68rem; }
-@media(max-width:760px) { .bb-center-page { padding:20px 0 90px; } .bb-center-heading,.bb-push-banner { align-items:flex-start; flex-direction:column; } .bb-notification-heading-actions { width:100%; justify-content:space-between; } .bb-message-layout { grid-template-columns:1fr; min-height:600px; } .bb-conversation-panel { border-right:0; border-bottom:1px solid var(--line,#e5e5e5); max-height:230px; overflow:auto; } .bb-chat-messages { min-height:250px; } .bb-header-notification-button { display:none; } }
+@media(max-width:760px) { .bb-center-page { padding:20px 0 90px; } .bb-center-heading,.bb-push-banner { align-items:flex-start; flex-direction:column; } .bb-notification-heading-actions { width:100%; justify-content:space-between; } .bb-message-layout { grid-template-columns:1fr; min-height:600px; } .bb-conversation-panel { border-right:0; border-bottom:1px solid var(--line,#e5e5e5); max-height:230px; overflow:auto; } .bb-chat-messages { min-height:250px; } .bb-account-actions { gap:6px; } .bb-header-notification-button { display:grid; place-items:center; width:38px; height:38px; padding:8px!important; flex:0 0 auto; } .bb-header-notification-button svg { width:20px; height:20px; } .bb-orders-header-button,.bb-signout-button { display:none; } .bb-profile-button span:last-child { display:none; } }
 
 .bb-new-conversation { flex-direction:column; }
 .bb-new-conversation input { width:100%; box-sizing:border-box; }
 .bb-new-conversation button { align-self:flex-end; }
 
 .bb-mobile-nav-icon { position:relative; }
-.bb-mobile-nav-count { position:absolute; top:-4px; right:-6px; min-width:15px; height:15px; padding:0 3px; display:grid; place-items:center; border-radius:999px; color:#fff; background:#c79a61; font-size:9px; line-height:1; font-weight:800; }
+
 
 /* Consistent compact icon actions for messages and notifications. */
 .bb-nav button:has(.bb-nav-icon-only){width:42px;height:42px;padding:9px;display:grid;place-items:center}.bb-nav-icon-only svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bb-icon-only-action{width:42px;height:42px;padding:9px!important;display:grid;place-items:center}.bb-icon-only-action svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bb-header-notification-button span{position:absolute;top:-5px;right:-5px;margin:0!important}
 @media(max-width:700px){.bb-nav button:has(.bb-nav-icon-only){display:none!important}}
+
+/* Consistent, discoverable links to member profiles throughout social content. */
+.bb-profile-avatar-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.bb-profile-avatar-link:hover,
+.bb-profile-avatar-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.bb-post-member-name,
+.bb-comment-author-link,
+.story-viewer-author-link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
+}
+.bb-post-member-name:hover,
+.bb-comment-author-link:hover,
+.story-viewer-author-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bb-comment-author-link { display: inline-block; margin-bottom: 4px; }
+.story-profile-avatar-link { text-decoration: none; color: inherit; }
+.story-viewer-author-link { display: inline-flex; align-items: center; }
+
+/* Profile links in the conversation list remain separate from opening a chat. */
+.bb-conversation-row { width:100%; display:flex; align-items:center; gap:12px; padding:13px 10px; border:0; border-radius:13px; color:inherit; background:transparent; }
+.bb-conversation-row.selected,.bb-conversation-row:hover { background:var(--surface-soft,#f3f3f3); }
+.bb-conversation-profile-link { text-decoration:none; flex:0 0 auto; }
+.bb-conversation-select { min-width:0; flex:1; display:grid; gap:4px; padding:0; border:0; color:inherit; background:transparent; text-align:left; cursor:pointer; }
+.bb-conversation-select small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted,#777); }
+.bb-chat-profile-link { color:inherit; text-decoration:none; font-weight:700; }
+.bb-chat-profile-link:hover { text-decoration:underline; text-underline-offset:3px; }
+
+.bb-welcome-kingdom-link{margin-top:9px;padding:0;border:0;background:transparent;color:#8a6735;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.bb-welcome-kingdom-link:hover{text-decoration:underline}
+
+
+/* Functional Explore landing and consistent, accessible bottom navigation. */
+.bb-explore-hero{margin:0 0 24px;padding:30px;border-radius:22px;background:linear-gradient(135deg,#101010,#292929);color:#fff;}
+.bb-explore-hero .bb-eyebrow{color:#c9a36f;margin:0 0 10px;}
+.bb-explore-hero h1{margin:0 0 9px;font-size:clamp(26px,4vw,36px);letter-spacing:-1.2px;}
+.bb-explore-hero>p:not(.bb-eyebrow){max-width:540px;color:#d2d2d2;line-height:1.6;font-size:14px;}
+.bb-explore-hero button{margin-top:10px;padding:11px 15px;border:1px solid rgba(255,255,255,.35);border-radius:11px;background:#fff;color:#111;font:inherit;font-weight:750;cursor:pointer;}
+.bb-mobile-nav-item{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.bb-mobile-nav-item:focus-visible{outline:2px solid #a77a43;outline-offset:-3px;border-radius:12px;}
+.bb-mobile-nav-item .bb-mobile-nav-icon{display:grid;place-items:center;}
+.bb-mobile-nav-item .bb-mobile-nav-icon svg{width:22px;height:22px;}
+.bb-mobile-nav-item>span:last-child{font-size:10px;line-height:1.2;}
+@media(max-width:700px){
+ .bb-mobile-nav{min-height:68px;gap:2px;padding:6px 5px calc(6px + env(safe-area-inset-bottom));}
+ .bb-mobile-nav-item{min-height:54px;gap:4px;padding:5px 2px;}
+ .bb-mobile-nav-item.featured .bb-mobile-nav-icon{width:34px;height:34px;border-radius:12px;}
+ .bb-explore-hero{padding:24px 20px;border-radius:17px;}
+ .bb-page{padding-top:14px;}
+ .bb-welcome{padding:22px 20px;min-height:132px;}
+ .bb-welcome-mark{width:72px;height:72px;}
+}
+
+
+/* Landing page finish: premium black welcome panel, clear typography and responsive rhythm. */
+.bb-welcome{background:linear-gradient(125deg,#090909 0%,#191919 65%,#29231c 100%);border:1px solid rgba(255,255,255,.06);box-shadow:0 16px 38px rgba(0,0,0,.10);}
+.bb-welcome .bb-eyebrow{color:#c9a36f;}
+.bb-welcome h1{color:#fff;letter-spacing:-1.6px;}
+.bb-welcome p:last-child{color:#d0d0d0;}
+.bb-welcome-mark{border:1px solid rgba(255,255,255,.18);border-radius:28px;background:rgba(255,255,255,.07);color:#d4b17e;font-weight:850;}
+.bb-section-heading{align-items:center;}
+.bb-stories-section,.bb-feed-section{margin-top:25px;}
+.bb-home-content{padding-bottom:16px;}
+.bb-sidebar-link:focus-visible,.bb-nav button:focus-visible,.bb-profile-button:focus-visible{outline:2px solid #a77a43;outline-offset:2px;}
+@media(max-width:700px){.bb-welcome{min-height:125px;padding:21px 18px;border-radius:16px}.bb-welcome-mark{width:66px;height:66px;border-radius:20px;font-size:30px}.bb-stories-section,.bb-feed-section{margin-top:21px}}

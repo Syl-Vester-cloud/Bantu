@@ -303,3 +303,22 @@
 }
 
 .bb-member-message-button{margin-left:auto;width:44px;height:44px;flex:none;border:1px solid var(--bb-border,#ddd);border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;cursor:pointer}.bb-member-message-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bb-member-message-button:hover{background:#333}
+
+.bb-kingdom-directory-link{margin-top:18px;border:1px solid var(--bb-border);border-radius:11px;background:#171717;color:#fff;padding:11px 15px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.bb-kingdom-directory-link:hover{background:#303030}
+
+
+/* Customer order history in the member's own account profile. */
+.bb-profile-orders-list { display:grid; gap:10px; }
+.bb-profile-order-card { width:100%; display:flex; align-items:center; gap:14px; padding:15px 16px; border:1px solid var(--bb-border); border-radius:13px; background:#fff; color:var(--bb-charcoal); text-align:left; cursor:pointer; transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
+.bb-profile-order-card:hover,.bb-profile-order-card:focus-visible { border-color:#aaa; box-shadow:0 6px 20px rgba(0,0,0,.06); transform:translateY(-1px); outline:none; }
+.bb-profile-order-card>span:first-child { display:grid; gap:5px; min-width:0; flex:1; }
+.bb-profile-order-card strong { font-size:14px; }
+.bb-profile-order-card small { color:var(--bb-muted); font-size:12px; }
+.bb-profile-order-meta { display:grid; gap:5px; text-align:right; }
+.bb-profile-order-meta small { text-transform:capitalize; }
+.bb-profile-order-arrow { color:var(--bb-muted); font-size:24px; }
+.bb-profile-orders-empty { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--bb-muted); font-size:13px; }
+.bb-profile-orders-empty button { border:0; border-radius:10px; padding:10px 13px; background:#111; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+.bb-orders-profile-state { color:var(--bb-muted); font-size:13px; }
+@media(max-width:520px){ .bb-profile-order-card{padding:12px;gap:8px}.bb-profile-order-meta strong{font-size:12px}.bb-profile-orders-empty{align-items:flex-start;flex-direction:column} }

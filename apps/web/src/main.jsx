@@ -5,6 +5,7 @@ import StoryGallery from './components/StoryGallery.jsx';
 import PublishComposer from './components/PublishComposer.jsx';
 import MemberProfile from './components/MemberProfile.jsx';
 import KingdomPage from './components/KingdomPage.jsx';
+import KingdomDirectory from './components/KingdomDirectory.jsx';
 import BusinessCenter from './components/BusinessCenter.jsx';
 import BusinessDiscovery from './components/BusinessDiscovery.jsx';
 import ProductDetails from './components/ProductDetails.jsx';
@@ -359,7 +360,7 @@ const ANIMAL_EMOJIS = [
   '🕸️','🦂','🦟','🪰','🪱','🦠'
 ];
 
-function PostInteractions({ postId }) {
+function PostInteractions({ postId, navigate }) {
   const [data, setData] = useState({
     reactionCounts: {},
     reactions: [],
@@ -573,9 +574,17 @@ function PostInteractions({ postId }) {
           {data.reactions.map(reaction => (
             <div key={reaction.id}>
               <span>{reaction.kind}</span>
-              <span>
-                {reaction.user.displayName || reaction.user.username}
-              </span>
+              {reaction.user.username ? (
+                <a
+                  href={`/members/${encodeURIComponent(reaction.user.username)}`}
+                  onClick={handleInternalNavigation}
+                  aria-label={`View ${reaction.user.displayName || reaction.user.username}'s profile`}
+                >
+                  {reaction.user.displayName || reaction.user.username}
+                </a>
+              ) : (
+                <span>{reaction.user.displayName || 'Member'}</span>
+              )}
             </div>
           ))}
         </details>
@@ -597,9 +606,17 @@ function PostInteractions({ postId }) {
 
         {data.comments.map(comment => (
           <div className="bb-comment" key={comment.id}>
-            <strong>
-              {comment.author.displayName || comment.author.username}
-            </strong>
+            {comment.author.username ? (
+              <a
+                className="bb-comment-author-link"
+                href={`/members/${encodeURIComponent(comment.author.username)}`}
+                onClick={handleInternalNavigation}
+              >
+                {comment.author.displayName || comment.author.username}
+              </a>
+            ) : (
+              <strong>{comment.author.displayName || 'Member'}</strong>
+            )}
             <p>{comment.body}</p>
 
             <button
@@ -628,9 +645,17 @@ function PostInteractions({ postId }) {
 
             {comment.replies?.map(reply => (
               <div className="bb-comment bb-comment-reply" key={reply.id}>
-                <strong>
-                  {reply.author.displayName || reply.author.username}
-                </strong>
+                {reply.author.username ? (
+                  <a
+                    className="bb-comment-author-link"
+                    href={`/members/${encodeURIComponent(reply.author.username)}`}
+                    onClick={handleInternalNavigation}
+                  >
+                    {reply.author.displayName || reply.author.username}
+                  </a>
+                ) : (
+                  <strong>{reply.author.displayName || 'Member'}</strong>
+                )}
                 <p>{reply.body}</p>
               </div>
             ))}
@@ -643,7 +668,7 @@ function PostInteractions({ postId }) {
     </div>
   );
 }
-function HomeFeed({ currentUser, onSignIn, onEditPost, refreshKey, onOpenProduct }) {
+function HomeFeed({ currentUser, onSignIn, onEditPost, refreshKey, onOpenProduct, navigate }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(Boolean(currentUser));
   const [error, setError] = useState('');
@@ -775,10 +800,36 @@ const displayMedia = media || (
           <article className="bb-post-card" key={post.id}>
             <div className="bb-post-header">
               <div className="bb-post-author">
-                <div className="bb-avatar">{name.charAt(0).toUpperCase()}</div>
+                {resellerBusiness?.slug ? (
+                  <a
+                    className="bb-avatar bb-profile-avatar-link"
+                    href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`}
+                    onClick={handleInternalNavigation}
+                    aria-label={`Visit ${resellerBusiness.name || 'business'} store`}
+                  >
+                    {name.charAt(0).toUpperCase()}
+                  </a>
+                ) : author.username ? (
+                  <a
+                    className="bb-avatar bb-profile-avatar-link"
+                    href={`/members/${encodeURIComponent(author.username)}`}
+                    onClick={handleInternalNavigation}
+                    aria-label={`View ${name}'s profile`}
+                  >
+                    {name.charAt(0).toUpperCase()}
+                  </a>
+                ) : (
+                  <div className="bb-avatar">{name.charAt(0).toUpperCase()}</div>
+                )}
                 <div>
-                  {resellerBusiness?.slug ? <a className="bb-post-business-name" href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>{name}</a> : <strong>{name}</strong>}
-                  <span>{resellerBusiness ? <a href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>Visit Store →</a> : (author.username ? `@${author.username}` : 'Bebantu member')}</span>
+                  {resellerBusiness?.slug ? (
+                    <a className="bb-post-business-name" href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>{name}</a>
+                  ) : author.username ? (
+                    <a className="bb-post-member-name" href={`/members/${encodeURIComponent(author.username)}`} onClick={handleInternalNavigation}>{name}</a>
+                  ) : (
+                    <strong>{name}</strong>
+                  )}
+                  <span>{resellerBusiness?.slug ? <a href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>Visit Store →</a> : (author.username ? `@${author.username}` : 'Bebantu member')}</span>
                 </div>
               </div>
 
@@ -856,7 +907,7 @@ const displayMedia = media || (
   </div>
 )}
 
-            <PostInteractions postId={post.id} />
+            <PostInteractions postId={post.id} navigate={navigate} />
           </article>
         );
       })}
@@ -890,13 +941,12 @@ function NavIcon({ name }) {
   return <svg {...common}>{paths[name]}</svg>;
 }
 
-function MobileNavigation({ activeNav, onNavigate, unreadCount = 0 }) {
+function MobileNavigation({ activeNav, onNavigate }) {
   const items = [
     { label: 'Home', icon: 'home' },
     { label: 'Explore', icon: 'explore' },
     { label: 'Create', icon: 'create', featured: true },
     { label: 'Messages', icon: 'messages' },
-    { label: 'Notifications', icon: 'notifications' },
     { label: 'Business', icon: 'business' },
   ];
   return (
@@ -906,14 +956,64 @@ function MobileNavigation({ activeNav, onNavigate, unreadCount = 0 }) {
           className={['bb-mobile-nav-item', activeNav === item.label ? 'active' : '', item.featured ? 'featured' : ''].filter(Boolean).join(' ')}
           onClick={() => onNavigate(item.label)} aria-label={item.label}
           aria-current={activeNav === item.label ? 'page' : undefined}>
-          <span className="bb-mobile-nav-icon"><NavIcon name={item.icon} />{item.label === 'Notifications' && unreadCount > 0 && <span className="bb-mobile-nav-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}</span>
-          {!['Messages', 'Notifications'].includes(item.label) && <span>{item.label}</span>}
+          <span className="bb-mobile-nav-icon"><NavIcon name={item.icon} /></span>
+          <span>{item.label}</span>
         </button>
       ))}
     </nav>
   );
 }
+let messageAudioContext = null;
 
+function playBebantuMessageSound() {
+  console.log("inside sound...")
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    if (!messageAudioContext) {
+      messageAudioContext = new AudioContextClass();
+    }
+
+    if (messageAudioContext.state !== 'running') return;
+
+    const oscillator = messageAudioContext.createOscillator();
+    const gain = messageAudioContext.createGain();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(
+      880,
+      messageAudioContext.currentTime
+    );
+    oscillator.frequency.setValueAtTime(
+      1174.66,
+      messageAudioContext.currentTime + 0.12
+    );
+
+    gain.gain.setValueAtTime(
+      0.0001,
+      messageAudioContext.currentTime
+    );
+    gain.gain.exponentialRampToValueAtTime(
+      0.12,
+      messageAudioContext.currentTime + 0.025
+    );
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      messageAudioContext.currentTime + 0.35
+    );
+
+    oscillator.connect(gain);
+    gain.connect(messageAudioContext.destination);
+
+    oscillator.start();
+    oscillator.stop(messageAudioContext.currentTime + 0.36);
+  } catch (error) {
+    // Audio is optional; messaging must continue working.
+  }
+}
 function App() {
   const [activeNav, setActiveNav] = useState('Home');
   const [currentUser, setCurrentUser] = useState(null);
@@ -926,7 +1026,37 @@ function App() {
   const [storyRefreshKey, setStoryRefreshKey] = useState(0);
   const [cartCount, setCartCount] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [messageSoundEnabled, setMessageSoundEnabled] = useState(
+  () => localStorage.getItem('bebantu_message_sound') !== 'false'
+);
+useEffect(() => {
+  const unlockAudio = async () => {
+    try {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
 
+      if (!AudioContextClass) return;
+
+      if (!messageAudioContext) {
+        messageAudioContext = new AudioContextClass();
+      }
+
+      if (messageAudioContext.state === 'suspended') {
+        await messageAudioContext.resume();
+      }
+    } catch (error) {
+      // Browser may block audio; messaging remains available.
+    }
+  };
+
+  window.addEventListener('pointerdown', unlockAudio);
+  window.addEventListener('keydown', unlockAudio);
+
+  return () => {
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+  };
+}, []);
   useEffect(() => {
     const handlePopState = () => setPathname(window.location.pathname);
     window.addEventListener('popstate', handlePopState);
@@ -957,14 +1087,58 @@ function App() {
     const refreshUnread = () => apiRequest('/api/v1/notifications?limit=1').then((result) => {
       if (active) setUnreadNotifications(result?.data?.unreadCount || 0);
     }).catch(() => {});
-    const socket = io(API_URL, { withCredentials: true, transports: ['websocket', 'polling'] });
-    socket.on('connect', () => {
-      refreshUnread();
-      window.dispatchEvent(new Event('bebantu:notification'));
-      window.dispatchEvent(new CustomEvent('bebantu:message', { detail: {} }));
-    });
-    socket.on('notification:new', () => { setUnreadNotifications((count) => count + 1); window.dispatchEvent(new Event('bebantu:notification')); });
-    socket.on('message:new', (event) => window.dispatchEvent(new CustomEvent('bebantu:message', { detail: event })));
+    const socket = io(API_URL, {
+  withCredentials: true,
+  transports: ['polling', 'websocket'],
+  upgrade: true,
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 1000,
+  reconnectionDelayMax: 5000
+});
+
+socket.on('connect', () => {
+  console.log('BEBANTU SOCKET CONNECTED:', socket.id);
+  console.log('BEBANTU SOCKET TRANSPORT:', socket.io.engine.transport.name);
+});
+
+socket.on('connect_error', (error) => {
+  console.error('BEBANTU SOCKET ERROR:', error.message);
+});
+
+socket.on('disconnect', (reason) => {
+  console.warn('BEBANTU SOCKET DISCONNECTED:', reason);
+});
+
+socket.onAny((eventName, ...args) => {
+  console.log('BEBANTU SOCKET EVENT:', eventName, args);
+});
+    socket.on('notification:new', () => {
+      console.log("new notification..")
+  refreshUnread();
+  window.dispatchEvent(new Event('bebantu:notification'));
+});
+ 
+  socket.on('message:new', (event) => {
+  console.log('MESSAGE EVENT RECEIVED:', event);
+
+  console.log('SOUND DIAGNOSTICS:', {
+    messageSoundEnabled,
+    visibilityState: document.visibilityState,
+    audioContextState: messageAudioContext?.state
+  });
+
+  if (messageSoundEnabled) {
+    console.log('PLAYING MESSAGE SOUND');
+    playBebantuMessageSound();
+  } else {
+    console.warn('SOUND BLOCKED BY CONDITION');
+  }
+
+  window.dispatchEvent(
+    new CustomEvent('bebantu:message', { detail: event })
+  );
+});
     socket.on('message:request', () => window.dispatchEvent(new Event('bebantu:notification')));
     window.addEventListener('bebantu:notification-read', refreshUnread);
     return () => { active = false; window.removeEventListener('bebantu:notification-read', refreshUnread); socket.disconnect(); };
@@ -1019,6 +1193,7 @@ useEffect(() => {
     if (pathname === '/messages') setActiveNav('Messages');
     else if (pathname === '/notifications') setActiveNav('Notifications');
     else if (pathname === '/business' || pathname === '/business/' || pathname === '/business-center' || pathname === '/business-center/') setActiveNav('Business');
+    else if (pathname === '/explore' || pathname === '/explore/') setActiveNav('Explore');
     else if (pathname === '/') setActiveNav('Home');
   }, [pathname]);
   useEffect(() => {
@@ -1026,8 +1201,10 @@ useEffect(() => {
   }, [authLoading, currentUser, pathname]);
   const memberProfileMatch = pathname.match(/^\/members\/([A-Za-z0-9_]+)\/?$/);
   const businessPage = pathname === '/business' || pathname === '/business/';
+  const explorePage = pathname === '/explore' || pathname === '/explore/';
   const businessCenterPage = pathname === '/business-center' || pathname === '/business-center/';
   const storeMatch = pathname.match(/^\/stores\/([^/]+)\/?$/);
+  const kingdomDirectoryPage = pathname === '/kingdoms' || pathname === '/kingdoms/';
   const kingdomMatch = pathname.match(/^\/kingdoms\/([^/]+)\/?$/);
   const productMatch = pathname.match(/^\/products\/([^/]+)\/?$/);
   const cartPage = pathname === '/cart' || pathname === '/cart/';
@@ -1073,10 +1250,21 @@ useEffect(() => {
   }
 
   setActiveNav(item);
-
-  if (!currentUser && item !== 'Home' && item !== 'Explore') {
-    navigate('/login');
+  if (item === 'Home') {
+    navigate('/');
+    return;
   }
+  if (item === 'Explore') {
+    navigate('/explore');
+    return;
+  }
+};
+const toggleMessageSound = () => {
+  setMessageSoundEnabled((current) => {
+    const next = !current;
+    localStorage.setItem('bebantu_message_sound', String(next));
+    return next;
+  });
 };
   return (
     <main className="bb-app">
@@ -1115,7 +1303,14 @@ useEffect(() => {
     </span>
   )}
 </button>
-            <button type="button" className="bb-header-notification-button bb-icon-only-action" onClick={() => { setActiveNav('Notifications'); navigate('/notifications'); }} aria-label={`Notifications, ${unreadNotifications} unread`} title="Notifications"><NavIcon name="notifications" />{unreadNotifications > 0 && <span>{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}</button>
+            <button type="button" className="bb-header-notification-button bb-icon-only-action" onClick={() => { setActiveNav('Notifications'); navigate('/notifications'); }} aria-label={`Notifications, ${unreadNotifications} unread`} title="Notifications" ><NavIcon name="notifications" />{unreadNotifications > 0 && <span>{unreadNotifications > 99 ? '99+' : unreadNotifications}</span>}
+          </button>
+          <button type="button" className="bb-header-notification-button bb-icon-only-action"  onClick={toggleMessageSound}
+  aria-label={messageSoundEnabled ? 'Turn message sounds off' : 'Turn message sounds on'}
+  title={messageSoundEnabled ? 'Message sounds on' : 'Message sounds off'}
+>
+  <span aria-hidden="true">{messageSoundEnabled ? '♪' : '♩'}</span>
+</button>
             <button type="button" className="bb-orders-header-button" onClick={() => navigate('/orders')}>Orders</button>
             <span className="bb-account-name">{currentUser.displayName || currentUser.username}</span>
             <button className="bb-profile-button" type="button" onClick={() => navigate(`/members/${encodeURIComponent(currentUser.username)}`)}>
@@ -1138,12 +1333,13 @@ useEffect(() => {
           {currentUser && (
             <button className="bb-sidebar-link" type="button" onClick={() => navigate(`/members/${encodeURIComponent(currentUser.username)}`)}>◉ <span>My profile</span></button>
           )}
-          <button className="bb-sidebar-link selected" type="button" onClick={() => { setActiveNav('Home'); navigate('/'); }}>⌂ <span>Home</span></button>
-          <button className="bb-sidebar-link" type="button" onClick={() => handleNavigation('Explore')}>◎ <span>My community</span></button>
+          <button className={`bb-sidebar-link ${pathname === '/' ? 'selected' : ''}`} type="button" onClick={() => handleNavigation('Home')}>⌂ <span>Home</span></button>
+          <button className={`bb-sidebar-link ${explorePage ? 'selected' : ''}`} type="button" onClick={() => handleNavigation('Explore')}>◎ <span>Explore community</span></button>
+          <button className="bb-sidebar-link" type="button" onClick={() => navigate('/kingdoms')}>♛ <span>Kingdoms</span></button>
           <button className="bb-sidebar-link" type="button" onClick={() => handleNavigation('Create')}>＋ <span>Create a post</span></button>
         <button className="bb-sidebar-link" type="button"  onClick={() => { if (!currentUser) navigate('/login'); else navigate('/business-center'); }}>▣ <span>My business</span>
 </button>
-          <button className="bb-sidebar-link" type="button" onClick={() => setActiveNav('Explore')}>◇ <span>Marketplace</span></button>
+          <button className="bb-sidebar-link" type="button" onClick={() => navigate('/business')}>◇ <span>Marketplace</span></button>
           <div className="bb-sidebar-note">
             <span className="bb-note-icon">✦</span><strong>Welcome to Bebantu</strong>
             <p>One place to connect, discover and grow.</p>
@@ -1153,10 +1349,23 @@ useEffect(() => {
         <section className="bb-home-content">
          {businessPage ? (
   <BusinessDiscovery apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} />
+) : explorePage ? (
+  <>
+    <div className="bb-explore-hero">
+      <p className="bb-eyebrow">DISCOVER BEBANTU</p>
+      <h1>Explore your community</h1>
+      <p>Find conversations, people, products and ideas shared across Bebantu.</p>
+      <button type="button" onClick={() => navigate('/business')}>Discover businesses <span aria-hidden="true">↗</span></button>
+    </div>
+    <section className="bb-feed-section">
+      <div className="bb-section-heading"><div><h2>Discover posts</h2><p>Explore the latest community activity.</p></div></div>
+      <HomeFeed currentUser={currentUser} onOpenProduct={(productId) => navigate(`/products/${encodeURIComponent(productId)}`)} refreshKey={feedRefreshKey} onSignIn={() => navigate('/login')} navigate={navigate} onEditPost={(post) => { setEditingPost(post); setComposerType(post.type === 'STORY' ? 'STORY' : 'POST'); setComposerOpen(true); }} />
+    </section>
+  </>
 ) : businessCenterPage ? (
   <BusinessCenter apiRequest={apiRequest} navigate={navigate} />
 ) : messagesPage ? (
-  <MessagingCenter apiRequest={apiRequest} currentUser={currentUser} />
+  <MessagingCenter apiRequest={apiRequest} currentUser={currentUser} navigate={navigate} />
 ) : notificationsPage ? (
   <NotificationCenter apiRequest={apiRequest} navigate={navigate} />
 ) : checkoutPage ? (
@@ -1179,6 +1388,8 @@ useEffect(() => {
 />
 ) : storeMatch ? (
   <BusinessStorefront slug={decodeURIComponent(storeMatch[1])} apiRequest={apiRequest} navigate={navigate} />
+) : kingdomDirectoryPage ? (
+  <KingdomDirectory apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} />
 ) : kingdomMatch ? (
   <KingdomPage
     kingdomIdentifier={decodeURIComponent(kingdomMatch[1])}
@@ -1199,6 +1410,9 @@ useEffect(() => {
               <p className="bb-eyebrow">YOUR WORLD, CONNECTED</p>
               <h1>Community</h1>
               <p>See what people and businesses are sharing.</p>
+              <button type="button" className="bb-welcome-kingdom-link" onClick={() => navigate('/kingdoms')}>
+                Explore kingdoms <span aria-hidden="true">↗</span>
+              </button>
             </div>
             <div className="bb-welcome-mark">B</div>
           </div>
@@ -1209,6 +1423,7 @@ useEffect(() => {
               <span className="bb-live-label">24 HOURS</span>
             </div>
             <StoryGallery
+              navigate={navigate}
               refreshKey={storyRefreshKey}
               onCreateStory={() => {
                 if (!currentUser) { navigate('/login'); return; }
@@ -1228,6 +1443,7 @@ useEffect(() => {
               onOpenProduct={(productId) => navigate(`/products/${encodeURIComponent(productId)}`)}
               refreshKey={feedRefreshKey}
               onSignIn={() => navigate('/login')}
+              navigate={navigate}
               onEditPost={(post) => {
                 setEditingPost(post);
                 setComposerType(post.type === 'STORY' ? 'STORY' : 'POST');
@@ -1249,7 +1465,7 @@ useEffect(() => {
         </aside>
       </div>
 
-      <MobileNavigation activeNav={activeNav} onNavigate={handleNavigation} unreadCount={unreadNotifications} />
+      <MobileNavigation activeNav={activeNav} onNavigate={handleNavigation} />
       {composerOpen && currentUser && (
         <PublishComposer
           initialType={composerType}

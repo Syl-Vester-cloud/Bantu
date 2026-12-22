@@ -98,6 +98,102 @@ async function callLencoCollection({ amount, reference, phone, operator, country
   return result;
 }
 
+
+async function callLipilaCollection({ amount, phone, operator, email, orderNumber ,reference}) {
+  if (!env.LIPILA_API_KEY || !env.LIPILA_WALLET_ID) {
+    throw fail(
+      503,
+      'PAYMENTS_NOT_CONFIGURED',
+      'Lipila payments require LIPILA_API_KEY and LIPILA_WALLET_ID.'
+    );
+  }
+
+  const providers = {
+    airtel: 'AIRTEL_OAPI_ZMB',
+    mtn: 'MTN_MOMO_ZMB',
+    zamtel: 'ZAMTEL_ZMB'
+  };
+
+  const provider = providers[String(operator || '').toLowerCase()];
+
+  if (!provider) {
+    throw fail(
+      400,
+      'INVALID_LIPILA_PROVIDER',
+      'Choose Airtel, MTN or Zamtel for Lipila payments.'
+    );
+  }
+
+  let response;
+
+  try {
+    response = await fetch(
+      `${env.LIPILA_BASE_URL}/api/v1/payments/mobile-money/${encodeURIComponent(env.LIPILA_WALLET_ID)}/`,
+      {
+        method: 'POST',
+        headers: {
+          'x-api-key': env.LIPILA_API_KEY,
+          Accept: 'application/json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: String(amount),
+          reference,
+          payer: phone,
+          provider,
+          ...(email ? { payer_email: email } : {}),
+          payer_message: `Payment for Bebantu order ${orderNumber}`
+        }),
+        signal: AbortSignal.timeout(20000)
+      }
+    );
+  } catch {
+    throw fail(
+      502,
+      'LIPILA_UNAVAILABLE',
+      'Lipila could not be reached. Check the payment status before attempting another payment.'
+    );
+  }
+
+  const responseText = await response.text();
+  let result = null;
+
+  try {
+    result = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    result = null;
+  }
+
+  if (
+  !response.ok ||
+  !result ||
+  result.status !== 'ACCEPTED' ||
+  !result.data?.reference
+) {
+  const error = fail(
+    502,
+    'LIPILA_COLLECTION_FAILED',
+    result?.message ||
+      `Lipila rejected the collection request (HTTP ${response.status}).`
+  );
+
+  error.providerResponse = result
+    ? result
+    : {
+        httpStatus: response.status,
+        responseReceived: Boolean(responseText)
+      };
+
+  throw error;
+}
+
+return {
+  ...result,
+  transaction_id: result.data.reference
+};
+}
+
+
 async function reserveInventory(tx, variant, orderItemId, quantity, orderId) {
   if (!variant.manageStock) return { reserved: 0, backordered: 0 };
   const levels = await tx.inventoryLevel.findMany({
@@ -363,6 +459,82 @@ async function processLencoEvent(event, payload) {
   return { processed: true };
 }
 
+async function processLipilaWebhook(payload, webhookId) {
+  const reference = payload?.referenceId;
+  if (!reference) return { ignored: true };
+
+  const payment = await prisma.payment.findFirst({
+    where: { provider: 'LIPILA', providerRef: String(reference) }
+  });
+  if (!payment) return { ignored: true };
+
+  const status = String(payload.status || '').toLowerCase();
+  const eventId = String(webhookId).slice(0, 180);
+  const eventType = `collection.${status || 'unknown'}`.slice(0, 100);
+  const providerData = {
+    ...payload,
+    currency: String(payload.currency || '').toUpperCase()
+  };
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.paymentWebhookEvent.create({
+        data: {
+          paymentId: payment.id,
+          provider: 'LIPILA',
+          providerEventId: eventId,
+          eventType,
+          payload,
+          status: 'RECEIVED'
+        }
+      });
+
+      if (status === 'successful' || status === 'success') {
+        await finalizeSuccessfulPayment(tx, payment, providerData);
+      } else if (status === 'failed') {
+        const changed = await tx.payment.updateMany({
+          where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } },
+          data: { status: 'FAILED', providerPayload: payload }
+        });
+        if (changed.count) {
+          await tx.order.updateMany({
+            where: { id: payment.orderId, status: 'PENDING_PAYMENT' },
+            data: { status: 'CANCELLED' }
+          });
+          await releaseOrderReservations(tx, payment.orderId);
+        }
+      } else if (status === 'pending' || status === 'pay-offline') {
+        await tx.payment.updateMany({
+          where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } },
+          data: { status: 'PENDING', providerPayload: payload }
+        });
+        await tx.stockReservation.updateMany({
+          where: { orderItem: { orderId: payment.orderId }, status: 'ACTIVE' },
+          data: { expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000) }
+        });
+      }
+
+      await tx.paymentWebhookEvent.update({
+        where: {
+          provider_providerEventId: {
+            provider: 'LIPILA',
+            providerEventId: eventId
+          }
+        },
+        data: { status: 'PROCESSED', processedAt: new Date() }
+      });
+    }, { isolationLevel: 'Serializable' });
+
+    if (status === 'successful' || status === 'success') {
+      await notifyPaidOrderSellers(payment.orderId);
+    }
+  } catch (error) {
+    if (isPrismaUnique(error)) return { duplicate: true };
+    throw error;
+  }
+
+  return { processed: true };
+}
 commerceRouter.use(requireAuth);
 
 // Create an order, reserve stock, and start a Lenco mobile-money collection.
@@ -395,6 +567,19 @@ commerceRouter.post('/checkout', async (req, res) => {
     const email = typeof body.customer?.email === 'string' ? body.customer.email.trim() : '';
     const country = String(body.payment?.country || '').toLowerCase();
     const operator = String(body.payment?.operator || '').toLowerCase();
+    const requestedProvider = String(
+  body.payment?.provider || env.PAYMENT_MODE
+).toLowerCase();
+
+if (!['mock', 'lenco', 'lipila'].includes(requestedProvider)) {
+  throw fail(400, 'INVALID_PAYMENT_PROVIDER', 'Choose MOCK, Lenco or Lipila.');
+}
+
+if (requestedProvider === 'mock' && env.NODE_ENV === 'production') {
+  throw fail(400, 'MOCK_PAYMENTS_DISABLED', 'Simulated payments are not available in production.');
+}
+
+const paymentProvider = requestedProvider.toUpperCase();
     const address = body.customer?.shippingAddress && typeof body.customer.shippingAddress === 'object' ? body.customer.shippingAddress : null;
     if (!name || name.length > 120 || !phone || phone.length > 40) {
       throw fail(400, 'INVALID_CUSTOMER_DETAILS', 'Enter the customer name and mobile-money phone number.');
@@ -402,9 +587,9 @@ commerceRouter.post('/checkout', async (req, res) => {
     if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
       throw fail(400, 'INVALID_EMAIL', 'Enter a valid email address.');
     }
-    const paymentConfig = env.PAYMENT_MODE === 'mock'
-      ? null
-      : lencoCountryConfig(country, operator);
+const paymentConfig = paymentProvider === 'LENCO'
+  ? lencoCountryConfig(country, operator)
+  : null;
 
     const fulfilmentByBusiness = new Map();
     for (const choice of Array.isArray(body.fulfilment) ? body.fulfilment : []) {
@@ -601,7 +786,7 @@ commerceRouter.post('/checkout', async (req, res) => {
       const payment = await tx.payment.create({
         data: {
           orderId: order.id,
-          provider: env.PAYMENT_MODE === 'mock' ? 'MOCK' : 'LENCO',
+          provider: paymentProvider,
           providerRef: reference,
           status: 'CREATED',
           amount: order.grandTotal,
@@ -616,7 +801,7 @@ commerceRouter.post('/checkout', async (req, res) => {
       return res.json({ data: { orderId: checkoutResult.order.id, orderNumber: checkoutResult.order.orderNumber, status: checkoutResult.order.status, payment: { status: checkoutResult.existing.status, reference: checkoutResult.existing.providerRef } } });
     }
 
-    if (env.PAYMENT_MODE === 'mock') {
+    if (paymentProvider === 'MOCK') {
       return res.status(201).json({
         data: {
           orderId: checkoutResult.order.id,
@@ -632,62 +817,125 @@ commerceRouter.post('/checkout', async (req, res) => {
       });
     }
 
-    let lencoResult;
+    let providerResult;
+    let providerData;
+    let providerStatus;
+    let providerPayload;
+
     try {
-      lencoResult = await callLencoCollection({
-        amount: checkoutResult.payment.amount.toString(),
-        reference,
-        phone,
-        operator: paymentConfig.operator,
-        country: paymentConfig.country
-      });
+      if (paymentProvider === 'LENCO') {
+        providerResult = await callLencoCollection({
+          amount: checkoutResult.payment.amount.toString(),
+          reference,
+          phone,
+          operator: paymentConfig.operator,
+          country: paymentConfig.country
+        });
+        providerData = providerResult.data;
+        providerStatus = String(providerData.status || '').toLowerCase();
+        providerPayload = providerResult;
+      } else if (paymentProvider === 'LIPILA') {
+       providerResult = await callLipilaCollection({
+  amount: checkoutResult.payment.amount.toString(),
+  reference,
+  phone,
+  operator,
+  email,
+  orderNumber
+});
+        providerData = {
+          ...providerResult,
+          ...(providerResult.data && typeof providerResult.data === 'object' ? providerResult.data : {})
+        };
+        providerStatus = String(providerData.status || '').toLowerCase();
+        providerPayload = providerResult;
+      } else {
+        throw fail(400, 'UNSUPPORTED_PAYMENT_PROVIDER', 'This payment provider is not supported.');
+      }
     } catch (providerError) {
-      if (providerError.code === 'PAYMENTS_NOT_CONFIGURED' || providerError.code === 'LENCO_COLLECTION_FAILED') {
+      const definiteFailureCodes = paymentProvider === 'LIPILA'
+        ? ['PAYMENTS_NOT_CONFIGURED', 'LIPILA_COLLECTION_FAILED']
+        : ['PAYMENTS_NOT_CONFIGURED', 'LENCO_COLLECTION_FAILED'];
+
+      if (definiteFailureCodes.includes(providerError.code)) {
         await prisma.$transaction(async (tx) => {
-          await tx.payment.update({ where: { id: checkoutResult.payment.id }, data: { status: 'FAILED', providerPayload: providerError.providerResponse || undefined } });
-          await tx.order.update({ where: { id: checkoutResult.order.id }, data: { status: 'CANCELLED' } });
+          await tx.payment.update({
+            where: { id: checkoutResult.payment.id },
+            data: {
+              status: 'FAILED',
+              providerPayload: providerError.providerResponse || undefined
+            }
+          });
+          await tx.order.update({
+            where: { id: checkoutResult.order.id },
+            data: { status: 'CANCELLED' }
+          });
           await releaseOrderReservations(tx, checkoutResult.order.id);
         });
       }
-      if (providerError.code === 'LENCO_UNAVAILABLE') {
+
+      const unavailableCode = paymentProvider === 'LIPILA'
+        ? 'LIPILA_UNAVAILABLE'
+        : 'LENCO_UNAVAILABLE';
+
+      if (providerError.code === unavailableCode) {
         return res.status(202).json({
           data: {
             orderId: checkoutResult.order.id,
             orderNumber: checkoutResult.order.orderNumber,
             status: 'PENDING_PAYMENT',
-            payment: { provider: 'LENCO', status: 'CREATED', reference, message: 'Payment initiation response was interrupted. Open this order and refresh payment status before attempting another payment.' }
+            payment: {
+              provider: paymentProvider,
+              status: 'CREATED',
+              reference,
+              message: 'The payment provider response was interrupted. Refresh this order’s payment status before attempting another payment.'
+            }
           }
         });
       }
       throw providerError;
     }
 
-    const lencoStatus = lencoResult.data.status;
-    if (lencoStatus === 'successful') {
+    const successfulStatuses = paymentProvider === 'LIPILA'
+  ? ['accepted', 'successful', 'success']
+  : ['successful'];
+    const pendingStatuses = ['pending', 'pay-offline'];
+
+    if (successfulStatuses.includes(providerStatus)) {
+      const normalizedProviderData = {
+        ...providerData,
+        amount: providerData.amount ?? checkoutResult.payment.amount.toString(),
+        currency: String(providerData.currency || checkoutResult.currency).toUpperCase()
+      };
       await prisma.$transaction(async (tx) => {
-        await finalizeSuccessfulPayment(tx, checkoutResult.payment, lencoResult.data);
+        await finalizeSuccessfulPayment(tx, checkoutResult.payment, normalizedProviderData);
       }, { isolationLevel: 'Serializable' });
       await notifyPaidOrderSellers(checkoutResult.order.id);
-    } else if (lencoStatus === 'failed') {
+    } else if (providerStatus === 'failed') {
       await prisma.$transaction(async (tx) => {
         const changed = await tx.payment.updateMany({
           where: { id: checkoutResult.payment.id, status: { in: ['CREATED', 'PENDING'] } },
-          data: { status: 'FAILED', providerPayload: lencoResult }
+          data: { status: 'FAILED', providerPayload }
         });
         if (changed.count) {
-          await tx.order.updateMany({ where: { id: checkoutResult.order.id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
+          await tx.order.updateMany({
+            where: { id: checkoutResult.order.id, status: 'PENDING_PAYMENT' },
+            data: { status: 'CANCELLED' }
+          });
           await releaseOrderReservations(tx, checkoutResult.order.id);
         }
       });
-    } else {
+    } else if (pendingStatuses.includes(providerStatus) || !providerStatus) {
       await prisma.payment.updateMany({
         where: { id: checkoutResult.payment.id, status: { in: ['CREATED', 'PENDING'] } },
-        data: { status: 'PENDING', providerPayload: lencoResult }
+        data: { status: 'PENDING', providerPayload }
       });
       await prisma.stockReservation.updateMany({
         where: { orderItem: { orderId: checkoutResult.order.id }, status: 'ACTIVE' },
         data: { expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000) }
       });
+    } else {
+      throw fail(502, 'UNKNOWN_PAYMENT_STATUS', 'The payment provider returned an unrecognized payment status. Refresh payment status before trying again.');
     }
 
     const persistedState = await prisma.order.findUnique({
@@ -701,15 +949,15 @@ commerceRouter.post('/checkout', async (req, res) => {
         orderNumber: checkoutResult.order.orderNumber,
         status: persistedState?.status || 'PENDING_PAYMENT',
         payment: {
-          provider: 'LENCO',
+          provider: paymentProvider,
           status: persistedPaymentStatus,
           reference,
-          providerStatus: lencoStatus,
+          providerStatus,
           message: persistedPaymentStatus === 'SUCCEEDED'
             ? 'Payment confirmed. Your order is now paid.'
-            : lencoStatus === 'pay-offline'
+            : providerStatus === 'pay-offline'
               ? 'Approve the payment request on your mobile phone to complete your order.'
-              : 'Your payment request has been sent to Lenco.'
+              : `Your payment request has been sent to ${paymentProvider === 'LIPILA' ? 'Lipila' : 'Lenco'}.`
         }
       }
     });
@@ -756,108 +1004,173 @@ commerceRouter.get('/orders/:orderId', async (req, res, next) => {
   } catch (error) { return sendError(res, error); }
 });
 
-// Payment status refresh: query Lenco server-to-server, never trust the browser redirect.
+// Development-only payment simulator. It cannot be enabled in production.
+
+// Payment status refresh: verify directly with the selected payment provider.
 commerceRouter.get('/orders/:orderId/payment-status', async (req, res) => {
   try {
     const order = await prisma.order.findFirst({
       where: { id: req.params.orderId, buyerId: req.auth.user.id },
       include: { payments: { orderBy: { createdAt: 'desc' }, take: 1 } }
     });
+
     if (!order) throw fail(404, 'ORDER_NOT_FOUND', 'Order not found.');
+
     const payment = order.payments[0];
     if (!payment) throw fail(404, 'PAYMENT_NOT_FOUND', 'Payment not found.');
-    if (payment.provider === 'MOCK' || !env.LENCO_API_TOKEN || payment.status === 'SUCCEEDED' || ['FAILED', 'CANCELLED'].includes(payment.status)) {
-      return res.json({ data: { orderStatus: order.status, paymentStatus: payment.status } });
-    }
-    const response = await fetch(`${env.LENCO_BASE_URL}/collections/status/${encodeURIComponent(payment.providerRef)}`, {
-      headers: { Authorization: `Bearer ${env.LENCO_API_TOKEN}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(15000)
-    });
-    const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.status || !result?.data) throw fail(502, 'PAYMENT_STATUS_UNAVAILABLE', 'Lenco payment status is temporarily unavailable.');
-    if (result.data.status === 'successful') {
-      await prisma.$transaction(async (tx) => finalizeSuccessfulPayment(tx, payment, result.data), { isolationLevel: 'Serializable' });
-      await notifyPaidOrderSellers(order.id);
-    } else if (result.data.status === 'pending' || result.data.status === 'pay-offline') {
-      await prisma.stockReservation.updateMany({
-        where: { orderItem: { orderId: order.id }, status: 'ACTIVE' },
-        data: { expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000) }
-      });
-      await prisma.payment.updateMany({ where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } }, data: { status: 'PENDING', providerPayload: result } });
-    } else if (result.data.status === 'failed') {
-      await prisma.$transaction(async (tx) => {
-        const changed = await tx.payment.updateMany({ where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } }, data: { status: 'FAILED', providerPayload: result } });
-        if (changed.count) {
-          await tx.order.updateMany({ where: { id: order.id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
-          await releaseOrderReservations(tx, order.id);
+
+    if (
+      payment.provider === 'MOCK' ||
+      payment.status === 'SUCCEEDED' ||
+      ['FAILED', 'CANCELLED'].includes(payment.status)
+    ) {
+      return res.json({
+        data: {
+          orderStatus: order.status,
+          paymentStatus: payment.status
         }
       });
     }
-    const refreshed = await prisma.payment.findUnique({ where: { id: payment.id }, select: { status: true } });
-    const refreshedOrder = await prisma.order.findUnique({ where: { id: order.id }, select: { status: true } });
-    return res.json({ data: { orderStatus: refreshedOrder.status, paymentStatus: refreshed.status, providerStatus: result.data.status } });
-  } catch (error) { return sendError(res, error); }
-});
 
-// Development-only payment simulator. It cannot be enabled in production.
-commerceRouter.post('/orders/:orderId/mock-payment', async (req, res) => {
-  try {
-    if (env.NODE_ENV === 'production' || env.PAYMENT_MODE !== 'mock') {
-      throw fail(404, 'NOT_FOUND', 'Resource not found.');
-    }
-    const result = String(req.body?.result || '').toLowerCase();
-    if (!['success', 'failure', 'pending'].includes(result)) {
-      throw fail(400, 'INVALID_MOCK_PAYMENT_RESULT', 'Choose success, failure or pending.');
-    }
-    const order = await prisma.order.findFirst({
-      where: { id: req.params.orderId, buyerId: req.auth.user.id },
-      include: { payments: { where: { provider: 'MOCK' }, orderBy: { createdAt: 'desc' }, take: 1 } }
-    });
-    if (!order) throw fail(404, 'ORDER_NOT_FOUND', 'Order not found.');
-    const payment = order.payments[0];
-    if (!payment) throw fail(404, 'MOCK_PAYMENT_NOT_FOUND', 'No test payment exists for this order.');
-    if (payment.status === 'SUCCEEDED') throw fail(409, 'PAYMENT_ALREADY_SUCCEEDED', 'This payment has already succeeded.');
-    if (['FAILED', 'CANCELLED'].includes(payment.status) || order.status === 'CANCELLED') {
-      throw fail(409, 'PAYMENT_ALREADY_CLOSED', 'This payment attempt is already closed.');
-    }
+    let result;
+    let providerData;
 
-    await prisma.$transaction(async (tx) => {
-      if (result === 'success') {
-        await finalizeSuccessfulPayment(tx, payment, {
-          status: 'successful',
-          amount: payment.amount.toString(),
-          currency: payment.currency,
-          simulated: true
-        });
-      } else if (result === 'failure') {
-        const changed = await tx.payment.updateMany({
-          where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } },
-          data: { status: 'FAILED', providerPayload: { simulated: true, status: 'failed' } }
-        });
-        if (changed.count) {
-          await tx.order.updateMany({ where: { id: order.id, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
-          await releaseOrderReservations(tx, order.id);
-        }
-      } else {
-        await tx.payment.updateMany({
-          where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } },
-          data: { status: 'PENDING', providerPayload: { simulated: true, status: 'pending' } }
-        });
-        await tx.stockReservation.updateMany({
-          where: { orderItem: { orderId: order.id }, status: 'ACTIVE' },
-          data: { expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000) }
-        });
+    if (payment.provider === 'LENCO') {
+      if (!env.LENCO_API_TOKEN) {
+        throw fail(503, 'PAYMENTS_NOT_CONFIGURED', 'Lenco payments are not configured.');
       }
-    }, { isolationLevel: 'Serializable' });
-    if (result === 'success') await notifyPaidOrderSellers(order.id);
 
-    const updated = await prisma.order.findUnique({
-      where: { id: order.id },
-      select: { id: true, orderNumber: true, status: true, payments: { select: { status: true, provider: true }, orderBy: { createdAt: 'desc' }, take: 1 } }
+      const response = await fetch(
+        `${env.LENCO_BASE_URL}/collections/status/${encodeURIComponent(payment.providerRef)}`,
+        {
+          headers: {
+            Authorization: `Bearer ${env.LENCO_API_TOKEN}`,
+            Accept: 'application/json'
+          },
+          signal: AbortSignal.timeout(15000)
+        }
+      );
+
+      result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.status || !result?.data) {
+        throw fail(502, 'PAYMENT_STATUS_UNAVAILABLE', 'Lenco payment status is temporarily unavailable.');
+      }
+
+      providerData = result.data;
+    } else if (payment.provider === 'LIPILA') {
+      if (!env.LIPILA_API_KEY) {
+        throw fail(503, 'PAYMENTS_NOT_CONFIGURED', 'Lipila payments are not configured.');
+      }
+
+      const response = await fetch(
+        `${env.LIPILA_BASE_URL}/api/v1/collections/check-status?referenceId=${encodeURIComponent(payment.providerRef)}`,
+        {
+          headers: {
+            'x-api-key': env.LIPILA_API_KEY,
+            Accept: 'application/json'
+          },
+          signal: AbortSignal.timeout(15000)
+        }
+      );
+
+      result = await response.json().catch(() => null);
+
+      if (!response.ok || !result) {
+        throw fail(502, 'PAYMENT_STATUS_UNAVAILABLE', 'Lipila payment status is temporarily unavailable.');
+      }
+
+      providerData = {
+        ...result,
+        ...(result.data && typeof result.data === 'object' ? result.data : {})
+      };
+      providerData.currency = String(providerData.currency || '').toUpperCase();
+    } else {
+      throw fail(400, 'UNSUPPORTED_PAYMENT_PROVIDER', 'This payment provider is not supported.');
+    }
+
+    const providerStatus = String(providerData.status || '').toLowerCase();
+
+    if (providerStatus === 'successful' || providerStatus === 'success') {
+      await prisma.$transaction(
+        async (tx) => finalizeSuccessfulPayment(tx, payment, providerData),
+        { isolationLevel: 'Serializable' }
+      );
+
+      await notifyPaidOrderSellers(order.id);
+    } else if (
+      providerStatus === 'pending' ||
+      providerStatus === 'pay-offline'
+    ) {
+      await prisma.stockReservation.updateMany({
+        where: {
+          orderItem: { orderId: order.id },
+          status: 'ACTIVE'
+        },
+        data: {
+          expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000)
+        }
+      });
+
+      await prisma.payment.updateMany({
+        where: {
+          id: payment.id,
+          status: { in: ['CREATED', 'PENDING'] }
+        },
+        data: {
+          status: 'PENDING',
+          providerPayload: result
+        }
+      });
+    } else if (providerStatus === 'failed') {
+      await prisma.$transaction(async (tx) => {
+        const changed = await tx.payment.updateMany({
+          where: {
+            id: payment.id,
+            status: { in: ['CREATED', 'PENDING'] }
+          },
+          data: {
+            status: 'FAILED',
+            providerPayload: result
+          }
+        });
+
+        if (changed.count) {
+          await tx.order.updateMany({
+            where: {
+              id: order.id,
+              status: 'PENDING_PAYMENT'
+            },
+            data: { status: 'CANCELLED' }
+          });
+
+          await releaseOrderReservations(tx, order.id);
+        }
+      });
+    }
+
+    const refreshed = await prisma.payment.findUnique({
+      where: { id: payment.id },
+      select: { status: true }
     });
-    return res.json({ data: updated, message: `Test payment ${result} result applied.` });
-  } catch (error) { return sendError(res, error); }
+
+    const refreshedOrder = await prisma.order.findUnique({
+      where: { id: order.id },
+      select: { status: true }
+    });
+
+    return res.json({
+      data: {
+        orderStatus: refreshedOrder.status,
+        paymentStatus: refreshed.status,
+        providerStatus: providerData.status
+      }
+    });
+  } catch (error) {
+    return sendError(res, error);
+  }
 });
+
 
 // Seller allocates newly received inventory to an existing backordered order line.
 commerceRouter.post('/businesses/:businessId/orders/:sellerOrderId/items/:orderItemId/fulfil-backorder', async (req, res) => {
@@ -1015,43 +1328,108 @@ commerceRouter.patch('/businesses/:businessId/orders/:sellerOrderId', async (req
 
 // Periodic server-side reconciliation prevents abandoned pending payments from holding stock forever.
 export async function reconcilePendingLencoPayments() {
-  if (!env.LENCO_API_TOKEN) return;
   const cutoff = new Date(Date.now() - 20 * 60_000);
+  const providers = [];
+  if (env.LENCO_API_TOKEN) providers.push('LENCO');
+  if (env.LIPILA_API_KEY) providers.push('LIPILA');
+  if (!providers.length) return;
+
   const pending = await prisma.payment.findMany({
-    where: { provider: 'LENCO', status: { in: ['CREATED', 'PENDING'] }, updatedAt: { lte: cutoff } },
+    where: {
+      provider: { in: providers },
+      status: { in: ['CREATED', 'PENDING'] },
+      updatedAt: { lte: cutoff }
+    },
     orderBy: { updatedAt: 'asc' },
-    take: 50
+    take: 100
   });
+
   for (const payment of pending) {
     try {
-      const response = await fetch(`${env.LENCO_BASE_URL}/collections/status/${encodeURIComponent(payment.providerRef)}`, {
-        headers: { Authorization: `Bearer ${env.LENCO_API_TOKEN}`, Accept: 'application/json' },
-        signal: AbortSignal.timeout(15000)
-      });
+      let response;
+      if (payment.provider === 'LENCO') {
+        response = await fetch(
+          `${env.LENCO_BASE_URL}/collections/status/${encodeURIComponent(payment.providerRef)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${env.LENCO_API_TOKEN}`,
+              Accept: 'application/json'
+            },
+            signal: AbortSignal.timeout(15000)
+          }
+        );
+      } else {
+        response = await fetch(
+          `${env.LIPILA_BASE_URL}/api/v1/collections/check-status?referenceId=${encodeURIComponent(payment.providerRef)}`,
+          {
+            headers: {
+              'x-api-key': env.LIPILA_API_KEY,
+              Accept: 'application/json'
+            },
+            signal: AbortSignal.timeout(15000)
+          }
+        );
+      }
+
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.status || !result?.data) continue;
-      if (result.data.status === 'successful') {
-        await prisma.$transaction(async (tx) => finalizeSuccessfulPayment(tx, payment, result.data), { isolationLevel: 'Serializable' });
+      if (!response.ok || !result) continue;
+      if (payment.provider === 'LENCO' && (!result.status || !result.data)) continue;
+
+      const providerData = payment.provider === 'LENCO'
+        ? result.data
+        : {
+            ...result,
+            ...(result.data && typeof result.data === 'object' ? result.data : {})
+          };
+      const status = String(providerData.status || '').toLowerCase();
+      const normalizedData = {
+        ...providerData,
+        currency: String(providerData.currency || '').toUpperCase()
+      };
+
+      if (status === 'successful' || status === 'success') {
+        await prisma.$transaction(
+          async (tx) => finalizeSuccessfulPayment(tx, payment, normalizedData),
+          { isolationLevel: 'Serializable' }
+        );
         await notifyPaidOrderSellers(payment.orderId);
-      } else if (result.data.status === 'failed') {
+      } else if (status === 'failed') {
         await prisma.$transaction(async (tx) => {
-          const changed = await tx.payment.updateMany({ where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } }, data: { status: 'FAILED', providerPayload: result } });
+          const changed = await tx.payment.updateMany({
+            where: {
+              id: payment.id,
+              status: { in: ['CREATED', 'PENDING'] }
+            },
+            data: { status: 'FAILED', providerPayload: result }
+          });
           if (changed.count) {
-            await tx.order.updateMany({ where: { id: payment.orderId, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
+            await tx.order.updateMany({
+              where: { id: payment.orderId, status: 'PENDING_PAYMENT' },
+              data: { status: 'CANCELLED' }
+            });
             await releaseOrderReservations(tx, payment.orderId);
           }
         });
       } else {
         await prisma.$transaction(async (tx) => {
-          await tx.payment.updateMany({ where: { id: payment.id, status: { in: ['CREATED', 'PENDING'] } }, data: { status: 'PENDING', providerPayload: result } });
+          await tx.payment.updateMany({
+            where: {
+              id: payment.id,
+              status: { in: ['CREATED', 'PENDING'] }
+            },
+            data: { status: 'PENDING', providerPayload: result }
+          });
           await tx.stockReservation.updateMany({
-            where: { orderItem: { orderId: payment.orderId }, status: 'ACTIVE' },
+            where: {
+              orderItem: { orderId: payment.orderId },
+              status: 'ACTIVE'
+            },
             data: { expiresAt: new Date(Date.now() + RESERVATION_MINUTES * 60_000) }
           });
         });
       }
     } catch (error) {
-      console.error(`Unable to reconcile Lenco payment ${payment.id}:`, error.message);
+      console.error(`Unable to reconcile ${payment.provider} payment ${payment.id}:`, error.message);
     }
   }
 }
@@ -1075,6 +1453,68 @@ lencoWebhookRouter.post('/lenco', async (req, res) => {
     return res.sendStatus(200);
   } catch (error) {
     console.error('Lenco webhook processing failed:', error);
+    return res.sendStatus(500);
+  }
+});
+
+// Lipila signs {webhook-id}.{webhook-timestamp}.{raw request body} with HMAC-SHA256.
+lencoWebhookRouter.post('/lipila', async (req, res) => {
+  console.log("isnide Lipila ...")
+  try {
+    if (!env.LIPILA_WEBHOOK_SECRET || !req.rawBody) {
+      return res.status(401).json({ error: 'Webhook verification unavailable.' });
+    }
+
+    const webhookId = String(req.get('webhook-id') || '').trim();
+    const timestamp = String(req.get('webhook-timestamp') || '').trim();
+    const signatureHeader = String(req.get('webhook-signature') || '').trim();
+
+    if (!webhookId || !timestamp || !signatureHeader || !/^\d+$/.test(timestamp)) {
+      return res.status(401).json({ error: 'Missing or invalid webhook signature headers.' });
+    }
+
+    const timestampMs = Number(timestamp) * 1000;
+    if (!Number.isFinite(timestampMs) || Math.abs(Date.now() - timestampMs) > 5 * 60_000) {
+      return res.status(401).json({ error: 'Webhook timestamp is outside the allowed window.' });
+    }
+
+    const secret = Buffer.from(env.LIPILA_WEBHOOK_SECRET, 'base64');
+    if (secret.length !== 32) {
+      console.error('Lipila webhook secret must decode to 32 bytes.');
+      return res.status(401).json({ error: 'Webhook verification unavailable.' });
+    }
+
+    const signedPayload = `${webhookId}.${timestamp}.${req.rawBody.toString('utf8')}`;
+    const expected = createHmac('sha256', secret).update(signedPayload).digest();
+    const signatures = signatureHeader.split(/\s+/).flatMap((part) => {
+      const match = part.match(/^v1,([A-Za-z0-9+/=]+)$/);
+      return match ? [match[1]] : [];
+    });
+
+    const valid = signatures.some((signature) => {
+      try {
+        const supplied = Buffer.from(signature, 'base64');
+        return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+      } catch {
+        return false;
+      }
+    });
+
+    if (!valid) return res.status(401).json({ error: 'Invalid webhook signature.' });
+
+    const payload = req.body;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return res.status(400).json({ error: 'Invalid webhook payload.' });
+    }
+
+    if (payload.type && String(payload.type).toLowerCase() !== 'collection') {
+      return res.sendStatus(200);
+    }
+
+    await processLipilaWebhook(payload, webhookId);
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error('Lipila webhook processing failed:', error);
     return res.sendStatus(500);
   }
 });

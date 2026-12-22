@@ -273,12 +273,15 @@ model User {
   fatherTribeId String?
   motherTribeId String?
   primaryKingdomName String? @db.VarChar(140)
+  // Citizenship determines the member's national kingdom.
+  citizenshipCountryCode String? @db.VarChar(2)
   fatherTribe Tribe? @relation("FatherTribe", fields: [fatherTribeId], references: [id], onDelete: SetNull)
   motherTribe Tribe? @relation("MotherTribe", fields: [motherTribeId], references: [id], onDelete: SetNull)
 
   tribalIdentityVisibility TribalIdentityVisibility @default(PRIVATE)
   showInKingdomDirectory Boolean @default(false)
   @@index([status, createdAt])
+  @@index([citizenshipCountryCode])
 }
 
 model AuthToken {
@@ -1299,8 +1302,27 @@ model Notification {
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delivery NotificationDelivery?
 
   @@index([userId, readAt, createdAt])
+}
+
+model NotificationDelivery {
+  id                  String    @id @default(cuid())
+  notificationId      String    @unique
+  attempts            Int       @default(0)
+  availableAt         DateTime  @default(now())
+  lockedAt            DateTime?
+  realtimeDeliveredAt DateTime?
+  pushDeliveredAt     DateTime?
+  completedAt         DateTime?
+  failedAt            DateTime?
+  lastError           String?   @db.VarChar(1000)
+  createdAt           DateTime  @default(now())
+  notification        Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([completedAt, failedAt, availableAt])
+  @@index([lockedAt])
 }
 
 model Tribe {
@@ -1351,6 +1373,7 @@ model KingdomLeadership {
   leaderName  String             @db.VarChar(120)
   description String?            @db.Text
   imageUrl    String?
+  sourceUrl   String?            @db.VarChar(500)
   status      RegistryStatus     @default(PENDING)
   verifiedAt  DateTime?
   startDate   DateTime?
@@ -1378,4 +1401,22 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+
+model NationalLeader {
+  id          String         @id @default(cuid())
+  countryName String         @db.VarChar(120)
+  countryCode String         @unique @db.VarChar(2)
+  leaderName  String         @db.VarChar(140)
+  officeTitle String         @db.VarChar(80)
+  sourceUrl   String         @db.VarChar(500)
+  status      RegistryStatus @default(PENDING)
+  verifiedAt  DateTime?
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, countryName])
 }

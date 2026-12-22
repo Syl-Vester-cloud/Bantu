@@ -45,7 +45,7 @@ function groupStories(stories) {
     );
 }
 
-export default function StoryGallery({ onCreateStory, refreshKey = 0 }) {
+export default function StoryGallery({ onCreateStory, refreshKey = 0, navigate }) {
   const [stories, setStories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -313,10 +313,39 @@ export default function StoryGallery({ onCreateStory, refreshKey = 0 }) {
               </div>
 
               <div className="story-viewer-author">
-                <span className="story-mini-avatar">
-                  {getAuthorName(activeGroup.author).charAt(0)}
-                </span>
-                <strong>{getAuthorName(activeGroup.author)}</strong>
+                {activeGroup.author.username ? (
+                  <a
+                    className="story-mini-avatar story-profile-avatar-link"
+                    href={`/members/${encodeURIComponent(activeGroup.author.username)}`}
+                    onClick={event => {
+                      event.stopPropagation();
+                      if (navigate) {
+                        event.preventDefault();
+                        navigate(`/members/${encodeURIComponent(activeGroup.author.username)}`);
+                      }
+                      setActiveGroup(null);
+                    }}
+                    aria-label={`View ${getAuthorName(activeGroup.author)}'s profile`}
+                  >
+                    {getAuthorName(activeGroup.author).charAt(0)}
+                  </a>
+                ) : (
+                  <span className="story-mini-avatar">{getAuthorName(activeGroup.author).charAt(0)}</span>
+                )}
+                {activeGroup.author.username ? (
+                  <a
+                    className="story-viewer-author-link"
+                    href={`/members/${encodeURIComponent(activeGroup.author.username)}`}
+                    onClick={event => {
+                      event.stopPropagation();
+                      if (navigate) {
+                        event.preventDefault();
+                        navigate(`/members/${encodeURIComponent(activeGroup.author.username)}`);
+                      }
+                      setActiveGroup(null);
+                    }}
+                  >{getAuthorName(activeGroup.author)}</a>
+                ) : <strong>{getAuthorName(activeGroup.author)}</strong>}
                 <button
                   className="story-close-button"
                   onClick={() => setActiveGroup(null)}
