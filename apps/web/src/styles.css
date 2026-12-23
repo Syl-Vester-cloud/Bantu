@@ -1201,3 +1201,684 @@ body {
 .bb-home-content{padding-bottom:16px;}
 .bb-sidebar-link:focus-visible,.bb-nav button:focus-visible,.bb-profile-button:focus-visible{outline:2px solid #a77a43;outline-offset:2px;}
 @media(max-width:700px){.bb-welcome{min-height:125px;padding:21px 18px;border-radius:16px}.bb-welcome-mark{width:66px;height:66px;border-radius:20px;font-size:30px}.bb-stories-section,.bb-feed-section{margin-top:21px}}
+
+/* =========================================================
+   BEBANTU MESSAGING — PREMIUM BLACK SOCIAL + BUSINESS INBOX
+   ========================================================= */
+
+.bb-messaging-premium {
+  --bb-msg-black: #090909;
+  --bb-msg-gold: #c9a36f;
+}
+
+.bb-message-page-heading {
+  margin-bottom: 22px;
+}
+
+.bb-message-page-heading h1 {
+  letter-spacing: -1.5px;
+}
+
+.bb-message-page-heading .bb-eyebrow {
+  color: var(--bb-msg-gold);
+}
+
+.bb-message-tabs {
+  display: flex;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 0 18px;
+  padding: 5px;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+
+.bb-message-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 112px;
+  padding: 11px 17px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted, #777);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+}
+
+.bb-message-tabs button.active {
+  background: var(--bb-msg-black);
+  color: #fff;
+}
+
+.bb-message-tabs button small {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: rgba(128,128,128,.13);
+  font-size: .7rem;
+}
+
+.bb-message-tabs button.active small {
+  background: rgba(255,255,255,.16);
+  color: #e8c99e;
+}
+
+.bb-message-layout-premium {
+  min-height: 660px;
+  grid-template-columns: minmax(285px, .85fr) minmax(0, 1.65fr);
+  border-color: var(--line, #e5e5e5);
+  border-radius: 22px;
+  box-shadow: 0 12px 38px rgba(0,0,0,.045);
+}
+
+.bb-conversation-panel-premium {
+  padding: 18px;
+  background: var(--surface, #fff);
+}
+
+.bb-message-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 16px;
+}
+
+.bb-message-panel-heading > div {
+  display: grid;
+  gap: 4px;
+}
+
+.bb-message-panel-heading strong {
+  font-size: 1rem;
+  letter-spacing: -.3px;
+}
+
+.bb-message-panel-heading small {
+  color: var(--muted, #888);
+  font-size: .77rem;
+}
+
+.bb-message-compose-start {
+  display: grid;
+  gap: 9px;
+  padding: 13px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line, #e8e8e8);
+  border-radius: 15px;
+  background: var(--surface-soft, #f8f8f8);
+}
+
+.bb-message-compose-start input,
+.bb-business-start-form input,
+.bb-business-start-form textarea,
+.bb-business-start-form select,
+.bb-chat-business-switch select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--line, #dedede);
+  border-radius: 10px;
+  outline-offset: 2px;
+  background: var(--surface, #fff);
+  color: var(--text, #111);
+  font: inherit;
+  font-size: .84rem;
+}
+
+.bb-message-compose-start button,
+.bb-business-start-button {
+  min-height: 41px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #090909;
+  color: #fff;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.bb-message-compose-start button:disabled,
+.bb-business-start-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.bb-message-list-heading {
+  margin: 18px 3px 8px;
+  color: var(--muted, #888);
+  font-size: .65rem;
+  font-weight: 850;
+  letter-spacing: 1.1px;
+}
+
+.bb-message-list-item {
+  min-height: 65px;
+  box-sizing: border-box;
+  padding: 11px 8px;
+  border-radius: 13px;
+}
+
+.bb-message-list-item .bb-avatar {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+}
+
+.bb-message-list-item.selected {
+  background: var(--surface-soft, #f1f1f1);
+}
+
+.bb-message-list-item .bb-conversation-select strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .87rem;
+}
+
+.bb-message-list-item .bb-conversation-select small {
+  font-size: .74rem;
+}
+
+.bb-message-status-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: var(--bb-msg-gold);
+}
+
+.bb-message-list-empty {
+  display: grid;
+  gap: 7px;
+  padding: 22px 12px;
+  border: 1px dashed var(--line, #ddd);
+  border-radius: 13px;
+  text-align: center;
+}
+
+.bb-message-list-empty strong {
+  font-size: .82rem;
+}
+
+.bb-message-list-empty span {
+  color: var(--muted, #888);
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.bb-business-start-form {
+  display: grid;
+  gap: 9px;
+  padding: 13px;
+  margin-bottom: 20px;
+  border: 1px solid var(--line, #e8e8e8);
+  border-radius: 15px;
+  background: var(--surface-soft, #f8f8f8);
+}
+
+.bb-business-start-form > label,
+.bb-chat-business-switch label {
+  color: var(--muted, #888);
+  font-size: .64rem;
+  font-weight: 850;
+  letter-spacing: .9px;
+}
+
+.bb-recipient-type {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+}
+
+.bb-recipient-type button {
+  padding: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted, #777);
+  font: inherit;
+  font-size: .77rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bb-recipient-type button.active {
+  background: #090909;
+  color: #fff;
+}
+
+.bb-business-start-form textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.bb-business-discovery {
+  position: relative;
+  min-width: 0;
+}
+
+.bb-business-search-results {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 11px;
+  background: var(--surface, #fff);
+  box-shadow: 0 12px 28px rgba(0,0,0,.12);
+}
+
+.bb-business-search-results button {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bb-business-search-results button:hover {
+  background: var(--surface-soft, #f3f3f3);
+}
+
+.bb-business-search-results strong {
+  font-size: .82rem;
+}
+
+.bb-business-search-results small {
+  overflow: hidden;
+  color: var(--muted, #888);
+  font-size: .7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-chosen-business {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  font-size: .82rem;
+  font-weight: 750;
+}
+
+.bb-chosen-business button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: #090909;
+  color: #fff;
+  font: inherit;
+  font-size: .7rem;
+  cursor: pointer;
+}
+
+.bb-business-conversation {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 9px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease;
+}
+
+.bb-business-conversation:hover,
+.bb-business-conversation.selected {
+  background: var(--surface-soft, #f1f1f1);
+}
+
+.bb-business-avatar {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(201,163,111,.35);
+  border-radius: 13px;
+  background: #111;
+  color: #d9b987;
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.bb-business-conversation-copy {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+}
+
+.bb-business-conversation-copy strong {
+  overflow: hidden;
+  font-size: .85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-business-conversation-copy small {
+  overflow: hidden;
+  color: var(--muted, #888);
+  font-size: .7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-business-conversation-copy .bb-business-last-message {
+  color: var(--text, #555);
+  opacity: .75;
+}
+
+.bb-chat-panel-premium {
+  min-height: 660px;
+  background: var(--surface, #fff);
+}
+
+.bb-chat-heading-premium {
+  min-height: 78px;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+}
+
+.bb-chat-heading-identity {
+  min-width: 0;
+  display: flex!important;
+  align-items: center;
+  gap: 12px!important;
+}
+
+.bb-chat-heading-avatar {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #101010;
+  color: #d9b987;
+  font-weight: 850;
+}
+
+.bb-chat-heading-identity > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.bb-chat-heading-identity strong,
+.bb-chat-heading-identity a {
+  overflow: hidden;
+  font-size: .92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bb-chat-heading-identity small {
+  font-size: .72rem;
+}
+
+.bb-chat-business-switch {
+  width: min(190px, 40%);
+  display: grid;
+  gap: 5px;
+}
+
+.bb-chat-business-switch select {
+  padding: 8px 9px;
+  font-size: .74rem;
+}
+
+.bb-message-welcome {
+  flex: 1;
+  min-height: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 35px;
+  text-align: center;
+}
+
+.bb-message-welcome-icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 5px;
+  border: 1px solid rgba(201,163,111,.3);
+  border-radius: 19px;
+  background: #101010;
+  color: #d9b987;
+  font-size: 1.5rem;
+}
+
+.bb-message-welcome strong {
+  font-size: 1.08rem;
+  letter-spacing: -.3px;
+}
+
+.bb-message-welcome > span {
+  max-width: 330px;
+  color: var(--muted, #888);
+  font-size: .82rem;
+  line-height: 1.6;
+}
+
+.bb-chat-messages-premium {
+  flex: 1;
+  min-height: 390px;
+  max-height: 540px;
+  padding: 22px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(0,0,0,.018), transparent 55%);
+}
+
+.bb-chat-bubble-premium {
+  min-width: 55px;
+  padding: 12px 15px;
+  border: 1px solid var(--line, #e8e8e8);
+  border-radius: 16px 16px 16px 5px;
+  background: var(--surface-soft, #f4f4f4);
+  color: var(--text, #111);
+  font-size: .87rem;
+  line-height: 1.5;
+}
+
+.bb-chat-bubble-premium.mine {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+
+.bb-chat-bubble-premium > small {
+  font-size: .65rem;
+}
+
+.bb-chat-bubble-premium .bb-message-sender-business {
+  color: var(--bb-msg-gold);
+  font-size: .68rem;
+  font-weight: 800;
+  text-align: left;
+}
+
+.bb-chat-compose-premium {
+  align-items: center;
+  padding: 15px 18px;
+  background: var(--surface, #fff);
+}
+
+.bb-chat-compose-premium input {
+  min-height: 45px;
+  border-radius: 13px;
+  background: var(--surface-soft, #f8f8f8);
+}
+
+.bb-chat-compose-premium button {
+  min-height: 43px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 12px;
+  background: #090909;
+  color: #fff;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.bb-chat-compose-premium button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.bb-chat-compose-premium button span {
+  margin-left: 5px;
+  color: #d9b987;
+}
+
+.bb-request-actions-premium {
+  align-content: center;
+  flex: 1;
+  min-height: 250px;
+}
+
+.bb-request-actions-premium > strong {
+  font-size: 1.05rem;
+}
+
+.bb-request-actions-premium > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.bb-request-actions-premium button {
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 10px;
+  background: #090909;
+  color: #fff;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.bb-request-actions-premium button.bb-secondary-button {
+  border: 1px solid var(--line, #ddd);
+  background: transparent;
+  color: inherit;
+}
+
+.bb-message-first-hint {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  margin: auto;
+  color: var(--muted, #888);
+  text-align: center;
+}
+
+.bb-message-first-hint span {
+  color: var(--bb-msg-gold);
+  font-size: 1.5rem;
+}
+
+.bb-message-first-hint p {
+  margin: 0;
+  font-size: .8rem;
+}
+
+@media(max-width:760px) {
+  .bb-message-tabs {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .bb-message-tabs button {
+    flex: 1;
+  }
+
+  .bb-message-layout-premium {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 17px;
+  }
+
+  .bb-conversation-panel-premium {
+    max-height: none;
+    overflow: visible;
+    padding: 14px;
+    border-bottom: 1px solid var(--line, #e5e5e5);
+  }
+
+  .bb-chat-panel-premium {
+    min-height: 420px;
+  }
+
+  .bb-chat-heading-premium {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .bb-chat-business-switch {
+    width: 100%;
+  }
+
+  .bb-chat-messages-premium {
+    min-height: 260px;
+    max-height: 420px;
+    padding: 15px;
+  }
+
+  .bb-message-welcome {
+    min-height: 280px;
+    padding: 25px 18px;
+  }
+
+  .bb-chat-compose-premium {
+    padding: 11px;
+  }
+
+  .bb-chat-compose-premium button {
+    padding: 0 13px;
+  }
+}
+

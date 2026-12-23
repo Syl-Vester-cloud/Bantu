@@ -1140,6 +1140,13 @@ socket.onAny((eventName, ...args) => {
   );
 });
     socket.on('message:request', () => window.dispatchEvent(new Event('bebantu:notification')));
+    socket.on('order:updated', (event) => {
+  console.log('ORDER PAYMENT UPDATE RECEIVED:', event);
+
+  window.dispatchEvent(
+    new CustomEvent('bebantu:order-updated', { detail: event })
+  );
+});
     window.addEventListener('bebantu:notification-read', refreshUnread);
     return () => { active = false; window.removeEventListener('bebantu:notification-read', refreshUnread); socket.disconnect(); };
   }, [currentUser]);

@@ -36,6 +36,22 @@ export default function OrdersPage({ apiRequest, navigate, currentUser, orderId,
   }, [apiRequest, orderId, syncCartCount]);
 
   useEffect(() => { if (!currentUser) { navigate('/login'); return; } load(); }, [currentUser, navigate, load]);
+  useEffect(() => {
+  if (!orderId || !currentUser) return undefined;
+
+  const handleOrderUpdate = (event) => {
+    if (event.detail?.orderId !== orderId) return;
+
+    load();
+    syncCartCount();
+  };
+
+  window.addEventListener('bebantu:order-updated', handleOrderUpdate);
+
+  return () => {
+    window.removeEventListener('bebantu:order-updated', handleOrderUpdate);
+  };
+}, [orderId, currentUser, load, syncCartCount]);
 
   useEffect(() => {
     if (!orderId || !order?.payments?.some(payment => ['CREATED', 'PENDING'].includes(payment.status))) return undefined;
@@ -84,8 +100,8 @@ export default function OrdersPage({ apiRequest, navigate, currentUser, orderId,
       {error && <div className="bb-orders-alert">{error}</div>}
       {!order ? <p>Order not found.</p> : <>
         <header className="bb-orders-heading"><p>BEBANTU ORDERS</p><h1>Order {order.orderNumber}</h1><span>Placed {date(order.createdAt)}</span></header>
-        <section className="bb-order-status-panel"><div><small>ORDER STATUS</small><strong>{label(order.status)}</strong></div><div><small>PAYMENT</small><strong>{label(order.payments?.[0]?.status || 'Not available')}</strong></div>{order.status === 'PENDING_PAYMENT' && <button type="button" onClick={refreshPayment} disabled={refreshing}>{refreshing ? 'Checking…' : 'Refresh payment status'}</button>}</section>
-        {order.status === 'PENDING_PAYMENT' && <p className="bb-orders-payment-note">{order.payments?.[0]?.provider === 'MOCK' ? 'This is a test order. Simulate a payment result below; no real money will be collected.' : 'If you received a mobile-money prompt, approve it on your phone. Bebantu will update this order after Lenco confirms payment.'}</p>}
+        <section className="bb-order-status-panel"><div><small>ORDER STATUS</small><strong>{label(order.status)}</strong></div><div><small>PAYMENT</small><strong>{label(order.payments?.[0]?.status || 'Not available')}</strong></div></section>
+        {order.status === 'PENDING_PAYMENT' && <p className="bb-orders-payment-note">{order.payments?.[0]?.provider === 'MOCK' ? 'This is a test order. Simulate a payment result below; no real money will be collected.' : 'If you received a mobile-money prompt, approve it on your phone. Bebantu will update this order after Lipila confirms payment.'}</p>}
         {order.payments?.[0]?.provider === 'MOCK' && order.status === 'PENDING_PAYMENT' && <div className="bb-orders-mock-controls"><strong>Development payment simulator</strong><div><button type="button" disabled={refreshing} onClick={() => simulatePayment('success')}>Simulate successful payment</button><button type="button" disabled={refreshing} onClick={() => simulatePayment('failure')}>Simulate failed payment</button><button type="button" disabled={refreshing} onClick={() => simulatePayment('pending')}>Keep payment pending</button></div></div>}
         <section className="bb-orders-panel"><h2>Products</h2>{(order.items || []).map(item => <article className="bb-order-line" key={item.id}><div><strong>{item.productTitleSnapshot}</strong><small>{item.variantTitleSnapshot || 'Standard option'} · Quantity {item.quantity}{item.resellerListingId ? ' · Reseller sale' : ''}{item.backorderedQuantity > 0 ? ` · ${item.backorderedQuantity} on backorder` : ''}</small></div><b>{money(item.customerLineTotal, item.currency)}</b></article>)}<div className="bb-order-line"><span>Product subtotal</span><b>{money(order.productSubtotal, order.currency)}</b></div><div className="bb-order-line"><span>Shipping</span><b>—</b></div><div className="bb-order-line"><span>Tax</span><b>—</b></div><div className="bb-order-total"><span>Total paid / due</span><strong>{money(order.grandTotal, order.currency)}</strong></div></section>
         {(order.shippingAddressLine1 || order.shippingCity) && <section className="bb-orders-panel"><h2>Delivery address</h2><p>{[order.shippingAddressLine1, order.shippingAddressLine2, order.shippingCity, order.shippingRegion, order.shippingPostalCode, order.shippingCountryCode].filter(Boolean).join(', ')}</p></section>}

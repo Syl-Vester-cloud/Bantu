@@ -272,8 +272,17 @@ async function releaseOrderReservations(tx, orderId, status = 'RELEASED') {
 async function notifyPaidOrderSellers(orderId) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { id: true, orderNumber: true, sellerOrders: { select: { sellerId: true, business: { select: { name: true } } } } }
-  });
+    select: {
+  id: true,
+  orderNumber: true,
+  buyerId: true,
+  sellerOrders: {
+    select: {
+      sellerId: true,
+      business: { select: { name: true } }
+    }
+  }
+}  });
   if (!order) return;
   for (const sellerOrder of order.sellerOrders) {
     const existing = await prisma.notification.findFirst({
@@ -288,6 +297,12 @@ async function notifyPaidOrderSellers(orderId) {
       });
       emitToUser(sellerOrder.sellerId, 'order:new', { orderId: order.id, orderNumber: order.orderNumber });
     }
+    emitToUser(order.buyerId, 'order:updated', {
+  orderId: order.id,
+  orderNumber: order.orderNumber,
+  status: 'PAID',
+  paymentStatus: 'SUCCEEDED'
+});
   }
 }
 
