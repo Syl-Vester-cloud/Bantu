@@ -46,7 +46,7 @@ export default function MessagingCenter({ apiRequest, currentUser, navigate }) {
   const loadBusinesses = useCallback(async () => {
     try {
       const result = await apiRequest('/api/v1/businesses/mine');
-      setBusinesses(result?.data?.businesses || []);
+      setBusinesses(Array.isArray(result?.data) ? result.data : (result?.data?.businesses || []));
     } catch (err) {
       setError(err.message);
     }
@@ -321,7 +321,7 @@ export default function MessagingCenter({ apiRequest, currentUser, navigate }) {
       return conversation.recipientBusiness;
     }
 
-    return conversation.initiatedByBusiness || conversation.recipientBusiness || null;
+    return null;
   };
 
   const getBusinessCounterpart = (conversation) => {

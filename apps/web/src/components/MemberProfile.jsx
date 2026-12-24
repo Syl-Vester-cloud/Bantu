@@ -33,6 +33,9 @@ export default function MemberProfile({ username, currentUser, apiRequest, navig
   const [customerOrders, setCustomerOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
+  const [connection, setConnection] = useState({ status: 'NONE', connectionId: null });
+  const [connectionBusy, setConnectionBusy] = useState(false);
+  const [ownedBusinesses, setOwnedBusinesses] = useState([]);
 
   const isOwner = Boolean(profile && currentUser && profile.id === currentUser.id);
   const kingdomChoices = [
@@ -57,6 +60,12 @@ export default function MemberProfile({ username, currentUser, apiRequest, navig
       const member = result?.data?.user;
       setProfile(member);
       setIdentity(result?.data?.tribalIdentity || null);
+      if (currentUser && member?.id !== currentUser.id) {
+        const connectionResult = await apiRequest(`/api/v1/connections/personal/${encodeURIComponent(member.username)}`);
+        setConnection(connectionResult?.data || { status: 'NONE', connectionId: null });
+      } else {
+        setConnection({ status: 'SELF', connectionId: null });
+      }
 
       if (currentUser && member?.id === currentUser.id) {
         const ownResult = await apiRequest('/api/v1/users/me/tribal-identity');
@@ -91,6 +100,38 @@ export default function MemberProfile({ username, currentUser, apiRequest, navig
       .then((result) => setKingdomRegistry(result?.data || []))
       .catch(() => setKingdomRegistry([]));
   }, [username, currentUser?.id]);
+
+  useEffect(() => {
+    if (!isOwner) { setOwnedBusinesses([]); return undefined; }
+    apiRequest('/api/v1/businesses/mine')
+      .then(result => setOwnedBusinesses(Array.isArray(result?.data) ? result.data : []))
+      .catch(() => setOwnedBusinesses([]));
+  }, [isOwner, apiRequest]);
+
+  async function updateConnection(action) {
+    if (!connection.connectionId && action === 'REQUEST') {
+      setConnectionBusy(true);
+      try {
+        const result = await apiRequest('/api/v1/connections/personal/request', {
+          method: 'POST', body: JSON.stringify({ username: profile.username })
+        });
+        setConnection({ status: result?.data?.status || 'PENDING_OUTGOING', connectionId: result?.data?.connectionId || null });
+      } catch (err) { setError(err.message || 'Unable to send connection request.'); }
+      finally { setConnectionBusy(false); }
+      return;
+    }
+    if (!connection.connectionId) return;
+    setConnectionBusy(true);
+    try {
+      const result = await apiRequest(`/api/v1/connections/personal/${encodeURIComponent(connection.connectionId)}`, {
+        method: 'PATCH', body: JSON.stringify({ action })
+      });
+      if (action === 'ACCEPT') setConnection({ ...connection, status: 'ACCEPTED' });
+      else if (action === 'DECLINE' || action === 'REMOVE') setConnection({ status: 'NONE', connectionId: null });
+      return result;
+    } catch (err) { setError(err.message || 'Unable to update this connection.'); }
+    finally { setConnectionBusy(false); }
+  }
 
   useEffect(() => {
     if (!isOwner) { setCustomerOrders([]); return undefined; }
@@ -251,9 +292,15 @@ export default function MemberProfile({ username, currentUser, apiRequest, navig
         </div>
 
         {isOwner ? <span className="bb-owner-label">Your profile</span> : currentUser && profile.username && (
-          <button className="bb-member-message-button" type="button" onClick={() => navigate(`/messages?to=${encodeURIComponent(profile.username)}`)} aria-label={`Message ${profile.displayName || profile.username}`} title="Message">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.9-4.5A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg>
-          </button>
+          <div className="bb-profile-connection-actions">
+            {connection.status === 'NONE' && <button className="bb-profile-connect-button" type="button" disabled={connectionBusy} onClick={() => updateConnection('REQUEST')}>{connectionBusy ? 'Sending…' : 'Connect'}</button>}
+            {connection.status === 'PENDING_OUTGOING' && <button className="bb-profile-connect-button" type="button" disabled={connectionBusy} onClick={() => updateConnection('REMOVE')}>Request sent · Cancel</button>}
+            {connection.status === 'PENDING_INCOMING' && <><button className="bb-profile-connect-button" type="button" disabled={connectionBusy} onClick={() => updateConnection('ACCEPT')}>Accept request</button><button className="bb-profile-connect-secondary" type="button" disabled={connectionBusy} onClick={() => updateConnection('DECLINE')}>Decline</button></>}
+            {connection.status === 'ACCEPTED' && <button className="bb-profile-connect-secondary" type="button" disabled={connectionBusy} onClick={() => updateConnection('REMOVE')}>Connected · Remove</button>}
+            <button className="bb-member-message-button" type="button" onClick={() => navigate(`/messages?to=${encodeURIComponent(profile.username)}`)} aria-label={`Message ${profile.displayName || profile.username}`} title="Message">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.9-4.5A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg>
+            </button>
+          </div>
         )}
       </header>
 
@@ -276,6 +323,17 @@ export default function MemberProfile({ username, currentUser, apiRequest, navig
           ) : <div className="bb-profile-orders-empty"><p>You haven't placed an order yet.</p><button type="button" onClick={() => navigate('/business')}>Explore businesses</button></div>}
         </section>
       )}
+
+      {isOwner && ownedBusinesses.length > 0 && (
+        <section className="bb-profile-panel bb-profile-businesses-panel">
+          <div className="bb-profile-panel-heading"><div><p className="bb-eyebrow">YOUR BUSINESS IDENTITY</p><h2>My businesses</h2><p>Your storefronts remain separate from your personal profile and connections.</p></div></div>
+          <div className="bb-profile-business-links">
+            {ownedBusinesses.map(business => <button type="button" key={business.id} onClick={() => navigate(`/stores/${encodeURIComponent(business.slug)}`)}><strong>{business.name}</strong><span>Visit storefront ↗</span></button>)}
+          </div>
+        </section>
+      )}
+
+      {isOwner && <button type="button" className="bb-kingdom-directory-link" onClick={() => navigate('/connections')}>Manage my connections ↗</button>}
 
       <section className="bb-profile-panel">
         <div className="bb-profile-panel-heading">

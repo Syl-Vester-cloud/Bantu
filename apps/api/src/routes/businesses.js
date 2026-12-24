@@ -187,7 +187,6 @@ businessesRouter.get('/store/:slug', async (req, res, next) => {
               select: {
                 id: true, title: true, shortDescription: true,
                 images: { orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }], take: 1, select: { url: true, altText: true } },
-                business: { select: { name: true, slug: true } }
               }
             },
             variant: { select: { id: true, title: true, manageStock: true, allowBackorder: true, inventoryLevels: { where: { location: { isActive: true } }, select: { onHand: true, reserved: true } } } }

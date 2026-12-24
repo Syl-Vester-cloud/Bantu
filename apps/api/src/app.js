@@ -19,6 +19,7 @@ import { postsRouter } from './routes/posts.js';
 import { mediaRouter } from './routes/media.js';
 import { messagesRouter } from './routes/messages.js';
 import { notificationsRouter } from './routes/notifications.js';
+import { connectionsRouter } from './routes/connections.js';
 
 import { sameOriginGuard } from './middleware/same-origin.js';
 
@@ -89,6 +90,7 @@ app.use('/api/v1/posts', postsRouter);
 app.use('/api/v1/media', mediaRouter);
 app.use('/api/v1/messages', messagesRouter);
 app.use('/api/v1/notifications', notificationsRouter);
+app.use('/api/v1/connections', connectionsRouter);
 app.use('/api/v1/kingdoms', kingdomsRouter);
 app.use('/api/v1/businesses', businessesRouter);
 app.use('/api/v1/products', productsRouter);

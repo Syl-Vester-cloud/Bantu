@@ -563,6 +563,7 @@ Your business becomes active after registration in the current launch setup. You
                   <h1>{currentSection.label}</h1>
                   <p>{currentSection.description}</p>
                 </div>
+                <button type="button" className="bb-business-text-button" onClick={() => navigate('/connections')}>Business connections ↗</button>
               </div>
               {renderModulePlaceholder()}
             </>

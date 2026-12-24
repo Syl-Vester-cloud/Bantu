@@ -361,28 +361,30 @@ productsRouter.get('/:productId', optionalAuth, async (req, res, next) => {
     const data = {
       id: product.id,
       title: product.title,
-      shortDescription: product.shortDescription,
+      shortDescription: resellerListing ? null : product.shortDescription,
       slug: product.slug,
-      description: product.description,
+      description: resellerListing ? null : product.description,
       type: product.type,
       kind: product.kind,
       currency: product.currency,
-      allowReselling: product.allowReselling,
+      allowReselling: resellerListing ? false : product.allowReselling,
       requiresShipping: product.requiresShipping,
       requiresDownload: product.requiresDownload,
 
-      business: product.business,
+      business: resellerListing ? null : product.business,
       resellerListing,
 
       images: product.images,
 
       options: product.options,
 
-      variants: product.variants.map((variant) => ({
+      variants: product.variants
+        .filter((variant) => !resellerListing || variant.id === resellerListing.variantId)
+        .map((variant) => ({
         id: variant.id,
         title: variant.title,
-        price: variant.price.toString(),
-        compareAtPrice: variant.compareAtPrice
+        price: resellerListing ? resellerListing.retailPrice : variant.price.toString(),
+        compareAtPrice: !resellerListing && variant.compareAtPrice
           ? variant.compareAtPrice.toString()
           : null,
         isDefault: variant.isDefault,

@@ -322,3 +322,13 @@
 .bb-profile-orders-empty button { border:0; border-radius:10px; padding:10px 13px; background:#111; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
 .bb-orders-profile-state { color:var(--bb-muted); font-size:13px; }
 @media(max-width:520px){ .bb-profile-order-card{padding:12px;gap:8px}.bb-profile-order-meta strong{font-size:12px}.bb-profile-orders-empty{align-items:flex-start;flex-direction:column} }
+
+.bb-profile-connection-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bb-profile-connect-button,.bb-profile-connect-secondary{border:1px solid #30343b;border-radius:999px;padding:10px 16px;background:#111318;color:#fff;font-weight:650;cursor:pointer}
+.bb-profile-connect-secondary{background:transparent;color:inherit}
+.bb-profile-connect-button:disabled,.bb-profile-connect-secondary:disabled{opacity:.55;cursor:wait}
+.bb-profile-business-links{display:flex;gap:10px;flex-wrap:wrap}
+.bb-profile-business-links button{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--bb-border,#ddd);border-radius:12px;padding:12px 16px;background:transparent;color:inherit;cursor:pointer}
+.bb-profile-business-links span{font-size:.82em;opacity:.7}
+.bb-post-seller-attribution{display:block;font-size:.82em;opacity:.8}
+.bb-post-seller-attribution a{font-weight:650}

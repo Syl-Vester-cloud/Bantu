@@ -15,6 +15,7 @@ import CheckoutPage from './components/CheckoutPage.jsx';
 import OrdersPage from './components/OrdersPage.jsx';
 import MessagingCenter from './components/MessagingCenter.jsx';
 import NotificationCenter from './components/NotificationCenter.jsx';
+import ConnectionsCenter from './components/ConnectionsCenter.jsx';
 import './styles.css';
 import './components/AuthExperience.css';
 
@@ -780,7 +781,7 @@ function HomeFeed({ currentUser, onSignIn, onEditPost, refreshKey, onOpenProduct
       {visiblePosts.map(post => {
         const author = post.author || {};
         const resellerBusiness = post.resellerListing?.business || null;
-        const name = resellerBusiness?.name || author.displayName || author.username || 'Bebantu member';
+        const name = author.displayName || author.username || 'Bebantu member';
         const media = post.media?.[0];
         const postImages = (post.media || []).filter(
           item => item?.url && item.mediaType !== 'VIDEO'
@@ -800,16 +801,7 @@ const displayMedia = media || (
           <article className="bb-post-card" key={post.id}>
             <div className="bb-post-header">
               <div className="bb-post-author">
-                {resellerBusiness?.slug ? (
-                  <a
-                    className="bb-avatar bb-profile-avatar-link"
-                    href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`}
-                    onClick={handleInternalNavigation}
-                    aria-label={`Visit ${resellerBusiness.name || 'business'} store`}
-                  >
-                    {name.charAt(0).toUpperCase()}
-                  </a>
-                ) : author.username ? (
+                {author.username ? (
                   <a
                     className="bb-avatar bb-profile-avatar-link"
                     href={`/members/${encodeURIComponent(author.username)}`}
@@ -822,14 +814,13 @@ const displayMedia = media || (
                   <div className="bb-avatar">{name.charAt(0).toUpperCase()}</div>
                 )}
                 <div>
-                  {resellerBusiness?.slug ? (
-                    <a className="bb-post-business-name" href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>{name}</a>
-                  ) : author.username ? (
+                  {author.username ? (
                     <a className="bb-post-member-name" href={`/members/${encodeURIComponent(author.username)}`} onClick={handleInternalNavigation}>{name}</a>
                   ) : (
                     <strong>{name}</strong>
                   )}
-                  <span>{resellerBusiness?.slug ? <a href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>Visit Store →</a> : (author.username ? `@${author.username}` : 'Bebantu member')}</span>
+                  <span>{author.username ? `@${author.username}` : 'Bebantu member'}</span>
+                  {resellerBusiness?.slug && <span className="bb-post-seller-attribution">Visit Store <a href={`/stores/${encodeURIComponent(resellerBusiness.slug)}`} onClick={handleInternalNavigation}>{resellerBusiness.name || 'business store'}</a></span>}
                 </div>
               </div>
 
@@ -1199,12 +1190,13 @@ useEffect(() => {
   useEffect(() => {
     if (pathname === '/messages') setActiveNav('Messages');
     else if (pathname === '/notifications') setActiveNav('Notifications');
+    else if (pathname === '/connections') setActiveNav('Connections');
     else if (pathname === '/business' || pathname === '/business/' || pathname === '/business-center' || pathname === '/business-center/') setActiveNav('Business');
     else if (pathname === '/explore' || pathname === '/explore/') setActiveNav('Explore');
     else if (pathname === '/') setActiveNav('Home');
   }, [pathname]);
   useEffect(() => {
-    if (!authLoading && !currentUser && ['/messages', '/notifications', '/business-center'].includes(pathname)) navigate('/login');
+    if (!authLoading && !currentUser && ['/messages', '/notifications', '/connections', '/business-center'].includes(pathname)) navigate('/login');
   }, [authLoading, currentUser, pathname]);
   const memberProfileMatch = pathname.match(/^\/members\/([A-Za-z0-9_]+)\/?$/);
   const businessPage = pathname === '/business' || pathname === '/business/';
@@ -1219,6 +1211,7 @@ useEffect(() => {
   const ordersPage = pathname === '/orders' || pathname === '/orders/';
   const messagesPage = pathname === '/messages' || pathname === '/messages/';
   const notificationsPage = pathname === '/notifications' || pathname === '/notifications/';
+  const connectionsPage = pathname === '/connections' || pathname === '/connections/';
   const orderMatch = pathname.match(/^\/orders\/([^/]+)\/?$/);
 
   if (authMode) {
@@ -1375,6 +1368,8 @@ const toggleMessageSound = () => {
   <MessagingCenter apiRequest={apiRequest} currentUser={currentUser} navigate={navigate} />
 ) : notificationsPage ? (
   <NotificationCenter apiRequest={apiRequest} navigate={navigate} />
+) : connectionsPage ? (
+  <ConnectionsCenter apiRequest={apiRequest} navigate={navigate} />
 ) : checkoutPage ? (
   <CheckoutPage apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} onCartChange={setCartCount} />
 ) : ordersPage || orderMatch ? (
@@ -1394,7 +1389,7 @@ const toggleMessageSound = () => {
   currentUser={currentUser}
 />
 ) : storeMatch ? (
-  <BusinessStorefront slug={decodeURIComponent(storeMatch[1])} apiRequest={apiRequest} navigate={navigate} />
+  <BusinessStorefront slug={decodeURIComponent(storeMatch[1])} apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} />
 ) : kingdomDirectoryPage ? (
   <KingdomDirectory apiRequest={apiRequest} navigate={navigate} currentUser={currentUser} />
 ) : kingdomMatch ? (

@@ -444,10 +444,6 @@ export default function ProductDetails({
             </div>
           )}
 
-          {product.resellerListing && product.business && (
-            <p className="bb-product-original-seller">Original product from <a href={`/stores/${encodeURIComponent(product.business.slug)}`} onClick={(event) => { event.preventDefault(); navigate(`/stores/${encodeURIComponent(product.business.slug)}`); }}>{product.business.name}</a></p>
-          )}
-
           {product.allowReselling && !product.resellerListing && (
             <p className="bb-product-reselling">
               This product is available for reselling.

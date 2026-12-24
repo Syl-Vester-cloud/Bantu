@@ -245,6 +245,7 @@ const postInclude = {
   resellerListing: {
     select: {
       id: true,
+      variantId: true,
       retailPrice: true,
       currency: true,
       publicSlug: true,
@@ -272,14 +273,16 @@ function publicPost(post) {
       ? {
           id: post.product.id,
           title: post.product.title,
-          shortDescription: post.product.shortDescription,
-          description: post.product.description,
+          shortDescription: isResellerPost ? null : post.product.shortDescription,
+          description: isResellerPost ? (post.resellerListing?.description || null) : post.product.description,
           currency: post.product.currency,
-          business: post.product.business,
-          variants: post.product.variants.map(variant => ({
-            ...variant,
-            price: variant.price.toString()
-          })),
+          business: isResellerPost ? null : post.product.business,
+          variants: post.product.variants
+            .filter(variant => !isResellerPost || variant.id === post.resellerListing?.variantId)
+            .map(variant => ({
+              ...variant,
+              price: isResellerPost ? post.resellerListing.retailPrice.toString() : variant.price.toString()
+            })),
           images: post.product.images
         }
       : null,
