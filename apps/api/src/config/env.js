@@ -8,8 +8,14 @@ dotenv.config({
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(Number(process.env.PORT) || 4000),
   WEB_ORIGIN: z.string().url().default('http://localhost:5173'),
+    SMTP_HOST: z.string().default('smtp-relay.brevo.com'),
+  SMTP_PORT: z.coerce.number().int().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  EMAIL_FROM: z.string().default('Bebantu <noreply@bebantu.com>'),
+  BREVO_API_KEY: z.string().optional(),
   DATABASE_URL: z.string().min(1),
   MEDIA_STORAGE_PATH: z.string().min(1).optional(),
 

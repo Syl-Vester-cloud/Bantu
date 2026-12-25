@@ -417,6 +417,7 @@ authRouter.post('/forgot-password', async (req, res, next) => {
 
 // COMPLETE PASSWORD RESET
 authRouter.post('/reset-password', async (req, res, next) => {
+  console.log("resetting pass")
   try {
     const parsed = resetPasswordSchema.safeParse(req.body);
 

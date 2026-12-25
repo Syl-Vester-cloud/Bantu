@@ -19,8 +19,7 @@ import ConnectionsCenter from './components/ConnectionsCenter.jsx';
 import './styles.css';
 import './components/AuthExperience.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-
+const API_URL = import.meta.env.VITE_API_URL || '';
 function resolveApiMediaUrl(url) {
   if (!url) return '';
   return /^https?:\/\//i.test(url) ? url : `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;

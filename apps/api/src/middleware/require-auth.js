@@ -76,7 +76,7 @@ export function cookieOptions() {
   return {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'none',
     path: '/',
     maxAge: env.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000
   };
